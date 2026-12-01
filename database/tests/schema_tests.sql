@@ -1,0 +1,197 @@
+-- =====================================================================
+-- Testes do esquema (rodar DEPOIS de schema.sql, numa base de testes)
+--   psql -v ON_ERROR_STOP=1 -d cafe_test -f schema_tests.sql
+-- Tudo corre dentro de uma transação que termina em ROLLBACK, então não
+-- deixa dados. Se algum teste falhar, o psql para e mostra qual.
+-- =====================================================================
+BEGIN;
+
+-- Ajudante: garante que um comando FALHA (usado nos testes de regras).
+CREATE FUNCTION pg_temp.expect_error(sql TEXT) RETURNS VOID AS $$
+BEGIN
+    BEGIN
+        EXECUTE sql;
+    EXCEPTION WHEN OTHERS THEN
+        RETURN;   -- falhou, como esperado
+    END;
+    RAISE EXCEPTION 'Era esperado um erro, mas o comando passou: %', sql;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ---------------- Dados de teste ----------------
+INSERT INTO app_user (email, password_hash, role) VALUES ('dono@cafe.pt', 'x', 'admin');
+INSERT INTO cafe_table (number) VALUES (1), (2);
+INSERT INTO ingredient (name, unit, min_stock, cost_per_unit) VALUES
+    ('Farinha',      'g',  500, 0.0012),
+    ('Café em grão', 'g',  200, 0.0200),
+    ('Leite',        'ml', 1000, 0.0010);
+INSERT INTO menu_item (name_pt, price, stock_mode) VALUES
+    ('Biscoito',    1.50, 'batch'),
+    ('Galão',       2.20, 'on_demand'),
+    ('Vinho tinto', 4.00, 'none');
+INSERT INTO recipe_item (menu_item_id, ingredient_id, quantity)
+SELECT m.id, i.id, v.q FROM (VALUES
+    ('Biscoito', 'Farinha',      25),
+    ('Galão',    'Café em grão',  9),
+    ('Galão',    'Leite',       150)
+) AS v(item, ing, q)
+JOIN menu_item m ON m.name_pt = v.item
+JOIN ingredient i ON i.name  = v.ing;
+
+-- ---------------- T1: entrada de estoque ----------------
+INSERT INTO stock_movement (ingredient_id, type, quantity, unit_cost)
+SELECT id, 'entrada', 10000, 0.0012 FROM ingredient WHERE name = 'Farinha';
+DO $$ BEGIN
+    IF (SELECT stock FROM ingredient WHERE name = 'Farinha') <> 10000 THEN
+        RAISE EXCEPTION 'T1 falhou: entrada não atualizou o saldo';
+    END IF;
+    RAISE NOTICE 'OK T1: entrada de 10000 g de farinha';
+END $$;
+
+-- ---------------- T2: produção em lote (20 biscoitos) ----------------
+-- 20 biscoitos x 25 g = 500 g de farinha
+INSERT INTO item_stock_movement (menu_item_id, type, quantity)
+SELECT id, 'producao', 20 FROM menu_item WHERE name_pt = 'Biscoito';
+INSERT INTO stock_movement (ingredient_id, type, quantity, menu_item_id)
+SELECT r.ingredient_id, 'producao', -(r.quantity * 20), r.menu_item_id
+FROM recipe_item r JOIN menu_item m ON m.id = r.menu_item_id WHERE m.name_pt = 'Biscoito';
+DO $$ BEGIN
+    IF (SELECT stock FROM ingredient WHERE name = 'Farinha') <> 9500 THEN
+        RAISE EXCEPTION 'T2 falhou: farinha deveria ser 9500';
+    END IF;
+    IF (SELECT stock_quantity FROM menu_item WHERE name_pt = 'Biscoito') <> 20 THEN
+        RAISE EXCEPTION 'T2 falhou: biscoitos prontos deveriam ser 20';
+    END IF;
+    RAISE NOTICE 'OK T2: produção de 20 biscoitos desconta 500 g de farinha';
+END $$;
+
+-- ---------------- T3: venda de item em lote ----------------
+INSERT INTO item_stock_movement (menu_item_id, type, quantity)
+SELECT id, 'venda', -3 FROM menu_item WHERE name_pt = 'Biscoito';
+DO $$ BEGIN
+    IF (SELECT stock_quantity FROM menu_item WHERE name_pt = 'Biscoito') <> 17 THEN
+        RAISE EXCEPTION 'T3 falhou: deveriam restar 17 biscoitos';
+    END IF;
+    RAISE NOTICE 'OK T3: venda de 3 biscoitos deixa 17 prontos';
+END $$;
+
+-- ---------------- T4: item feito na hora (galão) ----------------
+INSERT INTO stock_movement (ingredient_id, type, quantity)
+SELECT id, 'entrada', 250 FROM ingredient WHERE name = 'Café em grão';
+INSERT INTO stock_movement (ingredient_id, type, quantity)
+SELECT id, 'entrada', 5000 FROM ingredient WHERE name = 'Leite';
+INSERT INTO stock_movement (ingredient_id, type, quantity)
+SELECT r.ingredient_id, 'venda', -r.quantity
+FROM recipe_item r JOIN menu_item m ON m.id = r.menu_item_id WHERE m.name_pt = 'Galão';
+DO $$ BEGIN
+    IF (SELECT stock FROM ingredient WHERE name = 'Café em grão') <> 241 THEN
+        RAISE EXCEPTION 'T4 falhou: café deveria ser 241';
+    END IF;
+    IF (SELECT stock FROM ingredient WHERE name = 'Leite') <> 4850 THEN
+        RAISE EXCEPTION 'T4 falhou: leite deveria ser 4850';
+    END IF;
+    RAISE NOTICE 'OK T4: um galão desconta 9 g de café e 150 ml de leite';
+END $$;
+
+-- ---------------- T5: sinais inválidos nos movimentos ----------------
+SELECT pg_temp.expect_error($q$
+    INSERT INTO stock_movement (ingredient_id, type, quantity)
+    SELECT id, 'entrada', -5 FROM ingredient WHERE name = 'Farinha' $q$);
+SELECT pg_temp.expect_error($q$
+    INSERT INTO stock_movement (ingredient_id, type, quantity)
+    SELECT id, 'producao', 5 FROM ingredient WHERE name = 'Farinha' $q$);
+SELECT pg_temp.expect_error($q$
+    INSERT INTO stock_movement (ingredient_id, type, quantity)
+    SELECT id, 'ajuste', 0 FROM ingredient WHERE name = 'Farinha' $q$);
+DO $$ BEGIN RAISE NOTICE 'OK T5: movimentos com sinal errado são recusados'; END $$;
+
+-- ---------------- T6: item que não é em lote não tem unidades prontas ----------------
+SELECT pg_temp.expect_error($q$
+    INSERT INTO item_stock_movement (menu_item_id, type, quantity)
+    SELECT id, 'producao', 10 FROM menu_item WHERE name_pt = 'Galão' $q$);
+DO $$ BEGIN RAISE NOTICE 'OK T6: não se produz unidades prontas de item feito na hora'; END $$;
+
+-- ---------------- T7: movimentos são só de acrescentar ----------------
+SELECT pg_temp.expect_error('UPDATE stock_movement SET note = ''x''');
+SELECT pg_temp.expect_error('DELETE FROM stock_movement');
+SELECT pg_temp.expect_error('UPDATE item_stock_movement SET note = ''x''');
+SELECT pg_temp.expect_error('DELETE FROM item_stock_movement');
+DO $$ BEGIN RAISE NOTICE 'OK T7: histórico de estoque não pode ser editado nem apagado'; END $$;
+
+-- ---------------- T8: estado do pedido ----------------
+INSERT INTO customer_order (order_number, table_number) VALUES ('A-0001', 1);
+INSERT INTO order_item (order_id, menu_item_id, name, quantity, unit_price, unit_cost)
+SELECT o.id, m.id, m.name_pt, 2, m.price, 0.30
+FROM customer_order o, menu_item m WHERE o.order_number = 'A-0001' AND m.name_pt = 'Galão';
+INSERT INTO order_item (order_id, menu_item_id, name, quantity, unit_price)
+SELECT o.id, m.id, m.name_pt, 1, m.price
+FROM customer_order o, menu_item m WHERE o.order_number = 'A-0001' AND m.name_pt = 'Biscoito';
+
+UPDATE customer_order SET status = 'ready' WHERE order_number = 'A-0001';  -- salta 'preparing': permitido
+SELECT pg_temp.expect_error($q$
+    UPDATE customer_order SET status = 'preparing' WHERE order_number = 'A-0001' $q$);   -- voltar: proibido
+SELECT pg_temp.expect_error($q$
+    UPDATE customer_order SET status = 'paid', paid_at = now() WHERE order_number = 'A-0001' $q$);  -- sem método
+UPDATE customer_order SET status = 'paid', payment_method = 'mbway', paid_at = now()
+ WHERE order_number = 'A-0001';
+SELECT pg_temp.expect_error($q$
+    UPDATE customer_order SET status = 'cancelled' WHERE order_number = 'A-0001' $q$);   -- pago é final
+DO $$ BEGIN RAISE NOTICE 'OK T8: regras de transição e de pagamento do pedido'; END $$;
+
+-- ---------------- T9: histórico de estados ----------------
+DO $$ BEGIN
+    IF (SELECT COUNT(*) FROM order_status_history h
+        JOIN customer_order o ON o.id = h.order_id WHERE o.order_number = 'A-0001') <> 3 THEN
+        RAISE EXCEPTION 'T9 falhou: esperados 3 registos (pending, ready, paid)';
+    END IF;
+    RAISE NOTICE 'OK T9: histórico de estados registado automaticamente';
+END $$;
+
+-- ---------------- T10: total e faturação ----------------
+DO $$ BEGIN
+    -- 2 galões x 2,20 + 1 biscoito x 1,50 = 5,90
+    IF (SELECT t.total FROM v_order_total t JOIN customer_order o ON o.id = t.order_id
+        WHERE o.order_number = 'A-0001') <> 5.90 THEN
+        RAISE EXCEPTION 'T10 falhou: total do pedido deveria ser 5,90';
+    END IF;
+    IF (SELECT SUM(revenue) FROM daily_revenue) <> 5.90 THEN
+        RAISE EXCEPTION 'T10 falhou: faturação diária deveria ser 5,90';
+    END IF;
+    RAISE NOTICE 'OK T10: total do pedido e faturação diária';
+END $$;
+
+-- ---------------- T11: alerta de estoque baixo (e estoque negativo) ----------------
+INSERT INTO stock_movement (ingredient_id, type, quantity)
+SELECT id, 'desperdicio', -100 FROM ingredient WHERE name = 'Café em grão';   -- 241 -> 141 (<= 200)
+INSERT INTO stock_movement (ingredient_id, type, quantity)
+SELECT id, 'venda', -6000 FROM ingredient WHERE name = 'Leite';               -- 4850 -> -1150 (negativo permitido)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM low_stock_ingredient WHERE name = 'Café em grão') THEN
+        RAISE EXCEPTION 'T11 falhou: café deveria estar em estoque baixo';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM low_stock_ingredient WHERE name = 'Leite' AND stock < 0) THEN
+        RAISE EXCEPTION 'T11 falhou: leite negativo deveria aparecer no alerta';
+    END IF;
+    IF EXISTS (SELECT 1 FROM low_stock_ingredient WHERE name = 'Farinha') THEN
+        RAISE EXCEPTION 'T11 falhou: farinha não deveria estar em alerta';
+    END IF;
+    RAISE NOTICE 'OK T11: alerta de estoque baixo, incluindo saldo negativo';
+END $$;
+
+-- ---------------- T12: margem por item ----------------
+DO $$ BEGIN
+    -- Galão: 9 g x 0,02 + 150 ml x 0,001 = 0,33 de custo; margem 2,20 - 0,33 = 1,87
+    IF (SELECT recipe_cost FROM menu_item_margin WHERE name_pt = 'Galão') <> 0.33 THEN
+        RAISE EXCEPTION 'T12 falhou: custo do galão deveria ser 0,33';
+    END IF;
+    IF (SELECT gross_margin FROM menu_item_margin WHERE name_pt = 'Galão') <> 1.87 THEN
+        RAISE EXCEPTION 'T12 falhou: margem do galão deveria ser 1,87';
+    END IF;
+    RAISE NOTICE 'OK T12: custo e margem do galão';
+END $$;
+
+-- ---------------- T13: arquivar em vez de apagar ----------------
+SELECT pg_temp.expect_error('DELETE FROM ingredient');   -- ingredientes com receita/histórico não se apagam
+DO $$ BEGIN RAISE NOTICE 'OK T13: ingrediente com histórico não pode ser apagado'; END $$;
+
+ROLLBACK;
