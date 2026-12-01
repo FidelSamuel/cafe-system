@@ -194,4 +194,18 @@ END $$;
 SELECT pg_temp.expect_error('DELETE FROM ingredient');   -- ingredientes com receita/histórico não se apagam
 DO $$ BEGIN RAISE NOTICE 'OK T13: ingrediente com histórico não pode ser apagado'; END $$;
 
+-- ---------------- T14: desperdício de itens em lote ----------------
+INSERT INTO item_stock_movement (menu_item_id, type, quantity)
+SELECT id, 'desperdicio', -2 FROM menu_item WHERE name_pt = 'Biscoito';
+
+DO $$ BEGIN
+    IF (SELECT stock_quantity FROM menu_item WHERE name_pt = 'Biscoito') <> 15 THEN
+        RAISE EXCEPTION 'T14 falhou: deveriam sobrar 15 biscoitos';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM item_stock_movement WHERE type = 'desperdicio') THEN
+        RAISE EXCEPTION 'T14 falhou: o desperdício não ficou registrado como tal';
+    END IF;
+    RAISE NOTICE 'OK T14: desperdício de 2 biscoitos deixa 15 prontos';
+END $$;
+
 ROLLBACK;
