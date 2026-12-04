@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+import psycopg
+from fastapi import FastAPI, HTTPException
+
+from app.db import get_connection
 
 app = FastAPI(title="Cafe System API")
+
 
 @app.get("/")
 def raiz():
@@ -10,6 +14,17 @@ def raiz():
         "saude": "/health",
     }
 
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db():
+    try:
+        with get_connection() as conn:
+            conn.execute("SELECT 1")
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Banco de dados indisponível")
+    return {"database": "ok"}
