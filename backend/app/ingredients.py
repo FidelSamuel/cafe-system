@@ -1,0 +1,38 @@
+from typing import Literal
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app.db import get_db
+
+router = APIRouter()
+
+
+class IngredientIn(BaseModel):
+    name: str = Field(min_length=1)
+    unit: Literal["g", "ml", "un"] = "g"
+
+
+class IngredientOut(BaseModel):
+    id: int
+    name: str
+    unit: str
+
+
+@router.post("/ingredients", status_code=201, response_model=IngredientOut)
+def create_ingredient(ingredient: IngredientIn, conn=Depends(get_db)):
+    try:
+        row = conn.execute(
+            "INSERT INTO ingredient (name, unit) VALUES (%s, %s) RETURNING id, name, unit",
+            (ingredient.name, ingredient.unit),
+        ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="Já existe um ingrediente com esse nome")
+    return IngredientOut(id=row[0], name=row[1], unit=row[2])
+
+
+@router.get("/ingredients", response_model=list[IngredientOut])
+def list_ingredients(conn=Depends(get_db)):
+    rows = conn.execute("SELECT id, name, unit FROM ingredient ORDER BY name").fetchall()
+    return [IngredientOut(id=r[0], name=r[1], unit=r[2]) for r in rows]
