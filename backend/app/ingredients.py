@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Annotated, Literal
 
 import psycopg
@@ -18,21 +19,32 @@ class IngredientOut(BaseModel):
     id: int
     name: str
     unit: str
+    stock: Decimal
 
 
 @router.post("/ingredients", status_code=201, response_model=IngredientOut)
 def create_ingredient(ingredient: IngredientIn, conn=Depends(get_db)):
     try:
         row = conn.execute(
-            "INSERT INTO ingredient (name, unit) VALUES (%s, %s) RETURNING id, name, unit",
+            "INSERT INTO ingredient (name, unit) VALUES (%s, %s) RETURNING id, name, unit, stock",
             (ingredient.name, ingredient.unit),
         ).fetchone()
     except psycopg.errors.UniqueViolation:
         raise HTTPException(status_code=409, detail="Já existe um ingrediente com esse nome")
-    return IngredientOut(id=row[0], name=row[1], unit=row[2])
+    return IngredientOut(id=row[0], name=row[1], unit=row[2], stock=row[3])
 
 
 @router.get("/ingredients", response_model=list[IngredientOut])
 def list_ingredients(conn=Depends(get_db)):
-    rows = conn.execute("SELECT id, name, unit FROM ingredient ORDER BY name").fetchall()
-    return [IngredientOut(id=r[0], name=r[1], unit=r[2]) for r in rows]
+    rows = conn.execute("SELECT id, name, unit, stock FROM ingredient ORDER BY name").fetchall()
+    return [IngredientOut(id=r[0], name=r[1], unit=r[2], stock=r[3]) for r in rows]
+
+
+@router.get("/ingredients/{ingredient_id}", response_model=IngredientOut)
+def get_ingredient(ingredient_id: int, conn=Depends(get_db)):
+    row = conn.execute(
+        "SELECT id, name, unit, stock FROM ingredient WHERE id = %s", (ingredient_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Ingrediente não encontrado")
+    return IngredientOut(id=row[0], name=row[1], unit=row[2], stock=row[3])

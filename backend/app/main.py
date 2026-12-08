@@ -3,9 +3,11 @@ from fastapi import FastAPI, HTTPException
 
 from app.db import get_connection
 from app.ingredients import router as ingredients_router
+from app.stock import router as stock_router
 
 app = FastAPI(title="Cafe System API")
 app.include_router(ingredients_router)
+app.include_router(stock_router)
 
 
 @app.get("/")
