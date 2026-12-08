@@ -23,3 +23,20 @@ def test_nome_duplicado_retorna_409(api):
 def test_unidade_invalida_retorna_422(api):
     resposta = api.post("/ingredients", json={"name": "Farinha", "unit": "kg"})
     assert resposta.status_code == 422
+
+
+def test_nome_com_maiuscula_diferente_retorna_409(api):
+    api.post("/ingredients", json={"name": "Farinha", "unit": "g"})
+    resposta = api.post("/ingredients", json={"name": "farinha", "unit": "g"})
+    assert resposta.status_code == 409
+
+
+def test_espacos_nas_pontas_sao_ignorados(api):
+    api.post("/ingredients", json={"name": "Farinha", "unit": "g"})
+    resposta = api.post("/ingredients", json={"name": "  Farinha  ", "unit": "g"})
+    assert resposta.status_code == 409
+
+
+def test_nome_so_com_espacos_retorna_422(api):
+    resposta = api.post("/ingredients", json={"name": "   ", "unit": "g"})
+    assert resposta.status_code == 422

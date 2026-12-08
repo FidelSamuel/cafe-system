@@ -1,8 +1,8 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
 from app.db import get_db
 
@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 class IngredientIn(BaseModel):
-    name: str = Field(min_length=1)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     unit: Literal["g", "ml", "un"] = "g"
 
 
