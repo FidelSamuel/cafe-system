@@ -2,10 +2,10 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from app.db import get_db
+from app.db import DbConn
 
 router = APIRouter()
 
@@ -23,7 +23,7 @@ class IngredientOut(BaseModel):
 
 
 @router.post("/ingredients", status_code=201, response_model=IngredientOut)
-def create_ingredient(ingredient: IngredientIn, conn=Depends(get_db)):
+def create_ingredient(ingredient: IngredientIn, conn: DbConn):
     try:
         row = conn.execute(
             "INSERT INTO ingredient (name, unit) VALUES (%s, %s) RETURNING id, name, unit, stock",
@@ -35,13 +35,13 @@ def create_ingredient(ingredient: IngredientIn, conn=Depends(get_db)):
 
 
 @router.get("/ingredients", response_model=list[IngredientOut])
-def list_ingredients(conn=Depends(get_db)):
+def list_ingredients(conn: DbConn):
     rows = conn.execute("SELECT id, name, unit, stock FROM ingredient ORDER BY name").fetchall()
     return [IngredientOut(id=r[0], name=r[1], unit=r[2], stock=r[3]) for r in rows]
 
 
 @router.get("/ingredients/{ingredient_id}", response_model=IngredientOut)
-def get_ingredient(ingredient_id: int, conn=Depends(get_db)):
+def get_ingredient(ingredient_id: int, conn: DbConn):
     row = conn.execute(
         "SELECT id, name, unit, stock FROM ingredient WHERE id = %s", (ingredient_id,)
     ).fetchone()

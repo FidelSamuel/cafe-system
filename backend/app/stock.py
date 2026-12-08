@@ -1,9 +1,9 @@
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.db import get_db
+from app.db import DbConn
 
 router = APIRouter()
 
@@ -26,7 +26,7 @@ class StockEntryOut(BaseModel):
     status_code=201,
     response_model=StockEntryOut,
 )
-def create_stock_entry(ingredient_id: int, entry: StockEntryIn, conn=Depends(get_db)):
+def create_stock_entry(ingredient_id: int, entry: StockEntryIn, conn: DbConn):
     existe = conn.execute(
         "SELECT 1 FROM ingredient WHERE id = %s", (ingredient_id,)
     ).fetchone()

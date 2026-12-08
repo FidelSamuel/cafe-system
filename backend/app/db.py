@@ -1,4 +1,7 @@
+from typing import Annotated
+
 import psycopg
+from fastapi import Depends
 
 from app.config import get_db_settings
 
@@ -18,3 +21,7 @@ def get_db():
         raise
     finally:
         conn.close()
+
+
+# A conexão é entregue à rota, e o commit/rollback acontece ANTES de a resposta ser enviada.
+DbConn = Annotated[psycopg.Connection, Depends(get_db, scope="function")]
