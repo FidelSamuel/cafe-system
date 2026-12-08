@@ -145,6 +145,10 @@ CREATE TABLE ingredient (
 CREATE TRIGGER trg_ingredient_updated BEFORE UPDATE ON ingredient
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+-- Nomes de ingredientes não se repetem, ignorando maiúsculas e minúsculas
+-- (Farinha, farinha e FARINHA são o mesmo ingrediente).
+CREATE UNIQUE INDEX ingredient_name_lower_key ON ingredient (lower(name));
+
 -- Receita (ficha técnica): quanto de cada ingrediente vai em UMA unidade
 -- do item, na unidade do ingrediente.
 CREATE TABLE recipe_item (
