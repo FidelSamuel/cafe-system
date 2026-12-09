@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, TypeAlias
 
 import psycopg
 from fastapi import Depends
@@ -24,4 +24,4 @@ def get_db():
 
 
 # A conexão é entregue à rota, e o commit/rollback acontece ANTES de a resposta ser enviada.
-DbConn = Annotated[psycopg.Connection, Depends(get_db, scope="function")]
+DbConn: TypeAlias = Annotated[psycopg.Connection, Depends(get_db, scope="function")]
