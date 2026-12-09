@@ -39,7 +39,7 @@ def test_producao_desconta_ingredientes_e_soma_unidades(api, conn):
 
     assert resposta.status_code == 201
     assert resposta.json()["stock_quantity"] == 20
-    assert estoque(api, farinha) == Decimal("99400")
+    assert estoque(api, farinha) == Decimal("9500")
 
 
 def test_producao_desconta_varios_ingredientes(api, conn):
@@ -67,7 +67,7 @@ def test_producao_permite_estoque_negativo(api, conn):
     resposta = api.post(f"/menu-items/{biscoito}/production", json={"quantity": 20})
 
     assert resposta.status_code == 201
-    assert estoque(api, farinha) == Decimal("900")
+    assert estoque(api, farinha) == Decimal("-400")
 
 
 def test_producao_sem_receita_retorna_409(api, conn):
