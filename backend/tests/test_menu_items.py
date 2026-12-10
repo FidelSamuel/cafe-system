@@ -118,3 +118,22 @@ def test_fluxo_completo_pela_api(api):
     assert resposta.status_code == 201
     assert resposta.json()["stock_quantity"] == 20
     assert Decimal(api.get(f"/ingredients/{farinha}").json()["stock"]) == Decimal("9500")
+
+def test_lista_nao_traz_receita_enganosa(api):
+    api.post("/menu-items", json={"name_pt": "Biscoito", "price": "1", "stock_mode": "batch"})
+    lista = api.get("/menu-items").json()
+    assert "recipe" not in lista[0]
+
+
+def test_categoria_inexistente_retorna_422(api):
+    resposta = api.post(
+        "/menu-items", json={"name_pt": "Biscoito", "price": "1", "category_id": 999999}
+    )
+    assert resposta.status_code == 422
+
+
+def test_item_arquivado_some_da_lista_e_do_detalhe(api, conn):
+    velho = api.post("/menu-items", json={"name_pt": "Velho", "price": "1"}).json()["id"]
+    conn.execute("UPDATE menu_item SET active = FALSE WHERE id = %s", (velho,))
+    assert [item["name_pt"] for item in api.get("/menu-items").json()] == []
+    assert api.get(f"/menu-items/{velho}").status_code == 404

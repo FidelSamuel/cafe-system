@@ -1,6 +1,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
+import psycopg
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -36,7 +37,7 @@ class RecipeLineOut(BaseModel):
     quantity: Decimal
 
 
-class MenuItemOut(BaseModel):
+class MenuItemSummary(BaseModel):
     id: int
     name_pt: str
     name_en: str | None = None
@@ -50,6 +51,9 @@ class MenuItemOut(BaseModel):
     stock_quantity: int
     available: bool = True
     active: bool = True
+
+
+class MenuItemOut(MenuItemSummary):
     recipe: list[RecipeLineOut] = []
 
 
@@ -94,31 +98,34 @@ _COLUNAS = (
 
 @router.post("/menu-items", status_code=201, response_model=MenuItemOut)
 def create_menu_item(item: MenuItemIn, conn: DbConn):
-    row = conn.execute(
-        f"INSERT INTO menu_item "
-        f"(name_pt, name_en, name_es, description_pt, description_en, "
-        f"description_es, category_id, price, stock_mode) "
-        f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
-        f"RETURNING {_COLUNAS}",
-        (
-            item.name_pt,
-            item.name_en,
-            item.name_es,
-            item.description_pt,
-            item.description_en,
-            item.description_es,
-            item.category_id,
-            item.price,
-            item.stock_mode,
-        ),
-    ).fetchone()
+    try:
+        row = conn.execute(
+            f"INSERT INTO menu_item "
+            f"(name_pt, name_en, name_es, description_pt, description_en, "
+            f"description_es, category_id, price, stock_mode) "
+            f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            f"RETURNING {_COLUNAS}",
+            (
+                item.name_pt,
+                item.name_en,
+                item.name_es,
+                item.description_pt,
+                item.description_en,
+                item.description_es,
+                item.category_id,
+                item.price,
+                item.stock_mode,
+            ),
+        ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=422, detail="Categoria inexistente")
     return _montar_item(row, [])
 
 
-@router.get("/menu-items", response_model=list[MenuItemOut])
+@router.get("/menu-items", response_model=list[MenuItemSummary])
 def list_menu_items(conn: DbConn):
     rows = conn.execute(
-        f"SELECT {_COLUNAS} FROM menu_item ORDER BY name_pt"
+        f"SELECT {_COLUNAS} FROM menu_item WHERE active ORDER BY name_pt"
     ).fetchall()
     return [_montar_item(r, []) for r in rows]
 
@@ -126,7 +133,7 @@ def list_menu_items(conn: DbConn):
 @router.get("/menu-items/{menu_item_id}", response_model=MenuItemOut)
 def get_menu_item(menu_item_id: int, conn: DbConn):
     row = conn.execute(
-        f"SELECT {_COLUNAS} FROM menu_item WHERE id = %s", (menu_item_id,)
+        f"SELECT {_COLUNAS} FROM menu_item WHERE id = %s AND active", (menu_item_id,)
     ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
@@ -136,7 +143,7 @@ def get_menu_item(menu_item_id: int, conn: DbConn):
 @router.put("/menu-items/{menu_item_id}/recipe", response_model=MenuItemOut)
 def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
     item = conn.execute(
-        "SELECT stock_mode FROM menu_item WHERE id = %s", (menu_item_id,)
+        "SELECT stock_mode FROM menu_item WHERE id = %s AND active", (menu_item_id,)
     ).fetchone()
     if item is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
