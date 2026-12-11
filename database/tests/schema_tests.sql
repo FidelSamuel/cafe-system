@@ -208,4 +208,15 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T14: desperdício de 2 biscoitos deixa 15 prontos';
 END $$;
 
+-- ---------------- T15: uma única chamada pendente por mesa e por tipo ----------------
+INSERT INTO waiter_call (table_number, kind) VALUES (1, 'assist');
+SELECT pg_temp.expect_error($q$
+    INSERT INTO waiter_call (table_number, kind) VALUES (1, 'assist') $q$);
+INSERT INTO waiter_call (table_number, kind) VALUES (1, 'bill');
+INSERT INTO waiter_call (table_number, kind) VALUES (2, 'assist');
+UPDATE waiter_call SET status = 'attended', attended_at = now()
+ WHERE table_number = 1 AND kind = 'assist';
+INSERT INTO waiter_call (table_number, kind) VALUES (1, 'assist');
+DO $$ BEGIN RAISE NOTICE 'OK T15: uma única chamada pendente por mesa e por tipo'; END $$;
+
 ROLLBACK;

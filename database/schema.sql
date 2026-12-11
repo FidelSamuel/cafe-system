@@ -348,6 +348,10 @@ CREATE TABLE waiter_call (
     CONSTRAINT attended_has_date CHECK ((status = 'attended') = (attended_at IS NOT NULL))
 );
 
+-- Uma única chamada pendente por mesa e por tipo (impede cliques repetidos).
+CREATE UNIQUE INDEX waiter_call_one_pending_key
+    ON waiter_call (table_number, kind) WHERE status = 'pending';
+
 -- ---------------------------------------------------------------
 -- Financeiro: despesas. A receita vem dos pedidos com status 'paid'.
 -- Atenção: se uma compra de ingredientes for registada como 'entrada' de
