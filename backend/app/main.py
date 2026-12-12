@@ -7,7 +7,8 @@ from app.production import router as production_router
 from app.stock import router as stock_router
 from app.menu_items import router as menu_items_router
 from app.orders import router as orders_router
-
+from app.tables import router as tables_router
+from app.waiter_calls import router as waiter_calls_router
 
 app = FastAPI(title="Cafe System API")
 app.include_router(ingredients_router)
@@ -15,7 +16,8 @@ app.include_router(stock_router)
 app.include_router(production_router)
 app.include_router(menu_items_router)
 app.include_router(orders_router)
-
+app.include_router(tables_router)
+app.include_router(waiter_calls_router)
 
 
 @app.get("/")
