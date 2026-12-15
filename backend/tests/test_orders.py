@@ -30,6 +30,14 @@ def estoque(api, ingredient_id):
     return Decimal(api.get(f"/ingredients/{ingredient_id}").json()["stock"])
 
 
+def criar_galao(api):
+    """Item feito na hora, já com receita (sem receita o pedido é recusado)."""
+    cafe = criar_ingrediente(api, "Cafe")
+    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    definir_receita(api, galao, cafe, "9")
+    return galao
+
+
 def criar_pedido(api, mesa=5, itens=None):
     if itens is None:
         itens = []
@@ -40,7 +48,7 @@ def test_cria_pedido_on_demand_desconta_ingredientes(api, conn):
     criar_mesa(conn)
     farinha = criar_ingrediente(api, "Farinha")
     dar_entrada(api, farinha, "10000")
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     definir_receita(api, galao, farinha, "10")
 
     resposta = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 2}])
@@ -86,7 +94,7 @@ def test_cria_pedido_none_nao_mexe_estoque(api, conn):
 
 
 def test_cria_pedido_mesa_inexistente_retorna_404(api, conn):
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     resposta = criar_pedido(api, mesa=99, itens=[{"menu_item_id": galao, "quantity": 1}])
     assert resposta.status_code == 404
     assert resposta.json()["detail"] == "Mesa não encontrada"
@@ -100,7 +108,7 @@ def test_cria_pedido_item_inexistente_retorna_404(api, conn):
 
 def test_cria_pedido_item_repetido_retorna_422(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     resposta = criar_pedido(
         api,
         itens=[
@@ -113,7 +121,7 @@ def test_cria_pedido_item_repetido_retorna_422(api, conn):
 
 def test_cria_pedido_quantidade_invalida_retorna_422(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     resposta = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 0}])
     assert resposta.status_code == 422
 
@@ -121,7 +129,7 @@ def test_cria_pedido_quantidade_invalida_retorna_422(api, conn):
 def test_lista_pedidos_filtra_por_status_e_mesa(api, conn):
     criar_mesa(conn, 5)
     criar_mesa(conn, 6)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     criar_pedido(api, mesa=5, itens=[{"menu_item_id": galao, "quantity": 1}])
     criar_pedido(api, mesa=6, itens=[{"menu_item_id": galao, "quantity": 1}])
 
@@ -133,7 +141,7 @@ def test_lista_pedidos_filtra_por_status_e_mesa(api, conn):
 
 def test_avanca_estado_e_voltar_atras_retorna_409(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     pedido_id = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 1}]).json()["id"]
 
     resposta = api.patch(f"/orders/{pedido_id}/status", json={"status": "preparing"})
@@ -146,7 +154,7 @@ def test_avanca_estado_e_voltar_atras_retorna_409(api, conn):
 
 def test_pagar_marca_pago_com_metodo(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     pedido_id = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 1}]).json()["id"]
 
     resposta = api.post(f"/orders/{pedido_id}/pay", json={"payment_method": "mbway"})
@@ -158,7 +166,7 @@ def test_pagar_marca_pago_com_metodo(api, conn):
 
 def test_pagar_sem_metodo_retorna_422(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     pedido_id = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 1}]).json()["id"]
     resposta = api.post(f"/orders/{pedido_id}/pay", json={})
     assert resposta.status_code == 422
@@ -168,7 +176,7 @@ def test_cancelar_devolve_estoque_on_demand(api, conn):
     criar_mesa(conn)
     farinha = criar_ingrediente(api, "Farinha")
     dar_entrada(api, farinha, "10000")
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     definir_receita(api, galao, farinha, "10")
     pedido_id = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 2}]).json()["id"]
     assert estoque(api, farinha) == Decimal("9980")
@@ -197,7 +205,7 @@ def test_cancelar_devolve_unidades_batch(api, conn):
 
 def test_cancelar_pedido_pago_retorna_409(api, conn):
     criar_mesa(conn)
-    galao = criar_item(api, "Galao", "2.20", "on_demand")
+    galao = criar_galao(api)
     pedido_id = criar_pedido(api, itens=[{"menu_item_id": galao, "quantity": 1}]).json()["id"]
     api.post(f"/orders/{pedido_id}/pay", json={"payment_method": "card"})
 

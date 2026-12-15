@@ -99,46 +99,35 @@ def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
     )
 
 
-def _descontar_estoque(conn, order_id: int, order_number: str, itens: list[dict]) -> bool:
-    """Desconta conforme o stock_mode. Devolve True se descontou alguma coisa."""
-    descontou = False
+def _descontar_estoque(conn, order_id: int, order_number: str, itens: list[dict]) -> None:
+    """Desconta conforme o stock_mode.
+
+    Ordem fixa: primeiro as unidades prontas (itens em ordem crescente de id) e depois
+    os ingredientes em ordem crescente de id. Todos os pedidos travam as linhas na
+    mesma ordem, então dois pedidos simultâneos não ficam esperando um pelo outro.
+    """
+    nota = f"Venda do pedido {order_number}"
+    saidas_de_ingredientes = []
     for item in itens:
-        modo = item["stock_mode"]
-        if modo == "none":
-            continue
-        descontou = True
-        if modo == "on_demand":
-            receita = conn.execute(
-                "SELECT ingredient_id, quantity FROM recipe_item "
-                "WHERE menu_item_id = %s ORDER BY ingredient_id",
-                (item["menu_item_id"],),
-            ).fetchall()
-            for ingredient_id, por_unidade in receita:
-                conn.execute(
-                    "INSERT INTO stock_movement "
-                    "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
-                    "VALUES (%s, 'venda', %s, %s, %s, %s)",
-                    (
-                        ingredient_id,
-                        -por_unidade * item["quantity"],
-                        item["menu_item_id"],
-                        order_id,
-                        f"Venda do pedido {order_number}",
-                    ),
-                )
-        elif modo == "batch":
+        if item["stock_mode"] == "batch":
             conn.execute(
                 "INSERT INTO item_stock_movement "
                 "(menu_item_id, type, quantity, order_id, note) "
                 "VALUES (%s, 'venda', %s, %s, %s)",
-                (
-                    item["menu_item_id"],
-                    -item["quantity"],
-                    order_id,
-                    f"Venda do pedido {order_number}",
-                ),
+                (item["menu_item_id"], -item["quantity"], order_id, nota),
             )
-    return descontou
+        elif item["stock_mode"] == "on_demand":
+            for ingredient_id, por_unidade in item["receita"]:
+                saidas_de_ingredientes.append(
+                    (ingredient_id, item["menu_item_id"], -por_unidade * item["quantity"])
+                )
+    for ingredient_id, menu_item_id, quantidade in sorted(saidas_de_ingredientes):
+        conn.execute(
+            "INSERT INTO stock_movement "
+            "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
+            "VALUES (%s, 'venda', %s, %s, %s, %s)",
+            (ingredient_id, quantidade, menu_item_id, order_id, nota),
+        )
 
 
 @router.post("/orders", status_code=201, response_model=OrderOut)
@@ -157,20 +146,28 @@ def create_order(pedido: OrderIn, conn: DbConn):
         )
 
     itens: list[dict] = []
-    for item_in in pedido.items:
+    for item_in in sorted(pedido.items, key=lambda i: i.menu_item_id):
         row = conn.execute(
-            "SELECT id, name_pt, price, stock_mode FROM menu_item "
-            "WHERE id = %s AND active AND available FOR UPDATE",
+            "SELECT id, name_pt, price, stock_mode, available FROM menu_item "
+            "WHERE id = %s AND active FOR UPDATE",
             (item_in.menu_item_id,),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Item não encontrado")
-        custo = conn.execute(
-            "SELECT SUM(r.quantity * g.cost_per_unit) "
+        if not row[4]:
+            raise HTTPException(status_code=409, detail=f"Item indisponível: {row[1]}")
+        receita = conn.execute(
+            "SELECT r.ingredient_id, r.quantity, g.cost_per_unit "
             "FROM recipe_item r JOIN ingredient g ON g.id = r.ingredient_id "
-            "WHERE r.menu_item_id = %s",
+            "WHERE r.menu_item_id = %s ORDER BY r.ingredient_id",
             (item_in.menu_item_id,),
-        ).fetchone()[0]
+        ).fetchall()
+        if row[3] == "on_demand" and not receita:
+            raise HTTPException(
+                status_code=409,
+                detail=f"O item {row[1]} é feito na hora e não tem receita",
+            )
+        custo = sum((r[1] * r[2] for r in receita), Decimal(0)) if receita else None
         itens.append(
             {
                 "menu_item_id": row[0],
@@ -180,6 +177,7 @@ def create_order(pedido: OrderIn, conn: DbConn):
                 "quantity": item_in.quantity,
                 "notes": item_in.notes,
                 "unit_cost": custo,
+                "receita": [(r[0], r[1]) for r in receita],
             }
         )
 
@@ -264,7 +262,7 @@ def advance_status(order_id: int, corpo: StatusIn, conn: DbConn):
             "UPDATE customer_order SET status = %s WHERE id = %s",
             (corpo.status, order_id),
         )
-    except psycopg.Error:
+    except psycopg.errors.RaiseException:
         raise HTTPException(
             status_code=409, detail="Transição de estado inválida"
         )
@@ -273,18 +271,19 @@ def advance_status(order_id: int, corpo: StatusIn, conn: DbConn):
 
 @router.post("/orders/{order_id}/pay", response_model=OrderOut)
 def pay_order(order_id: int, corpo: PayIn, conn: DbConn):
-    existe = conn.execute(
-        "SELECT 1 FROM customer_order WHERE id = %s", (order_id,)
+    # Um único UPDATE condicional: só paga quem ainda não está pago nem cancelado.
+    # Se dois pagamentos chegarem juntos, o segundo espera, vê o pedido já pago e não altera nada.
+    pago = conn.execute(
+        "UPDATE customer_order SET status = 'paid', payment_method = %s, paid_at = now() "
+        "WHERE id = %s AND status NOT IN ('paid', 'cancelled') RETURNING id",
+        (corpo.payment_method, order_id),
     ).fetchone()
-    if existe is None:
-        raise HTTPException(status_code=404, detail="Pedido não encontrado")
-    try:
-        conn.execute(
-            "UPDATE customer_order SET status = 'paid', "
-            "payment_method = %s, paid_at = now() WHERE id = %s",
-            (corpo.payment_method, order_id),
-        )
-    except psycopg.Error:
+    if pago is None:
+        existe = conn.execute(
+            "SELECT 1 FROM customer_order WHERE id = %s", (order_id,)
+        ).fetchone()
+        if existe is None:
+            raise HTTPException(status_code=404, detail="Pedido não encontrado")
         raise HTTPException(
             status_code=409, detail="Pedido não pode ser pago neste estado"
         )
@@ -311,9 +310,28 @@ def cancel_order(order_id: int, conn: DbConn):
         )
 
     if descontado:
+        # Mesma ordem de travas da criação do pedido: primeiro as unidades prontas
+        # (por id do item), depois os ingredientes (por id do ingrediente).
+        saidas_itens = conn.execute(
+            "SELECT menu_item_id, quantity FROM item_stock_movement "
+            "WHERE order_id = %s AND type = 'venda' ORDER BY menu_item_id, id",
+            (order_id,),
+        ).fetchall()
+        for menu_item_id, quantidade in saidas_itens:
+            conn.execute(
+                "INSERT INTO item_stock_movement "
+                "(menu_item_id, type, quantity, order_id, note) "
+                "VALUES (%s, 'ajuste', %s, %s, %s)",
+                (
+                    menu_item_id,
+                    -quantidade,
+                    order_id,
+                    f"Cancelamento do pedido {numero}",
+                ),
+            )
         saidas = conn.execute(
             "SELECT ingredient_id, quantity, menu_item_id FROM stock_movement "
-            "WHERE order_id = %s AND type = 'venda'",
+            "WHERE order_id = %s AND type = 'venda' ORDER BY ingredient_id, id",
             (order_id,),
         ).fetchall()
         for ingredient_id, quantidade, menu_item_id in saidas:
@@ -329,23 +347,6 @@ def cancel_order(order_id: int, conn: DbConn):
                     f"Cancelamento do pedido {numero}",
                 ),
             )
-        saidas_itens = conn.execute(
-            "SELECT menu_item_id, quantity FROM item_stock_movement "
-            "WHERE order_id = %s AND type = 'venda'",
-            (order_id,),
-        ).fetchall()
-        for menu_item_id, quantidade in saidas_itens:
-            conn.execute(
-                "INSERT INTO item_stock_movement "
-                "(menu_item_id, type, quantity, order_id, note) "
-                "VALUES (%s, 'ajuste', %s, %s, %s)",
-                (
-                    menu_item_id,
-                    -quantidade,
-                    order_id,
-                    f"Cancelamento do pedido {numero}",
-                ),
-            )
 
     try:
         conn.execute(
@@ -353,7 +354,7 @@ def cancel_order(order_id: int, conn: DbConn):
             "stock_deducted = FALSE WHERE id = %s",
             (order_id,),
         )
-    except psycopg.Error:
+    except psycopg.errors.RaiseException:
         raise HTTPException(
             status_code=409, detail="Pedido não pode ser cancelado"
         )
