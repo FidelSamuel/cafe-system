@@ -9,6 +9,9 @@ from app.menu_items import router as menu_items_router
 from app.orders import router as orders_router
 from app.tables import router as tables_router
 from app.waiter_calls import router as waiter_calls_router
+from app.allergens import router as allergens_router
+from app.public_menu import router as public_menu_router
+
 
 app = FastAPI(title="Cafe System API")
 app.include_router(ingredients_router)
@@ -18,6 +21,8 @@ app.include_router(menu_items_router)
 app.include_router(orders_router)
 app.include_router(tables_router)
 app.include_router(waiter_calls_router)
+app.include_router(allergens_router)
+app.include_router(public_menu_router)
 
 
 @app.get("/")
