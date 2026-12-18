@@ -8,7 +8,7 @@ router = APIRouter()
 
 
 class TableIn(BaseModel):
-    number: int = Field(gt=0)
+    number: int = Field(gt=0, le=9999)
 
 
 class TableOut(BaseModel):

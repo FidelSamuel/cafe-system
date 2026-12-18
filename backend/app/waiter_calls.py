@@ -3,7 +3,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field  # MUDOU: entrou o Field
 
 from app.db import DbConn
 
@@ -15,7 +15,7 @@ CallStatus = Literal["pending", "attended"]
 
 class WaiterCallIn(BaseModel):
     kind: CallKind = "assist"
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=200)  # MUDOU: limite de 200
 
 
 class WaiterCallOut(BaseModel):
@@ -48,7 +48,7 @@ def _montar_chamada(row) -> WaiterCallOut:
 )
 def create_call(number: int, call: WaiterCallIn, conn: DbConn):
     mesa = conn.execute(
-        "SELECT 1 FROM cafe_table WHERE number = %s", (number,)
+        "SELECT 1 FROM cafe_table WHERE number = %s AND active", (number,)  # MUDOU: AND active
     ).fetchone()
     if mesa is None:
         raise HTTPException(status_code=404, detail="Mesa não encontrada")
