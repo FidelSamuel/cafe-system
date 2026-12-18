@@ -309,6 +309,8 @@ def cancel_order(order_id: int, conn: DbConn):
             status_code=409, detail="Pedido já está cancelado"
         )
 
+    depois_do_preparo = status in ("preparing", "ready", "delivered")
+
     if descontado:
         # Mesma ordem de travas da criação do pedido: primeiro as unidades prontas
         # (por id do item), depois os ingredientes (por id do ingrediente).
@@ -329,6 +331,18 @@ def cancel_order(order_id: int, conn: DbConn):
                     f"Cancelamento do pedido {numero}",
                 ),
             )
+            if depois_do_preparo:
+                conn.execute(
+                    "INSERT INTO item_stock_movement "
+                    "(menu_item_id, type, quantity, order_id, note) "
+                    "VALUES (%s, 'desperdicio', %s, %s, %s)",
+                    (
+                        menu_item_id,
+                        quantidade,
+                        order_id,
+                        f"Desperdício do cancelamento do pedido {numero}",
+                    ),
+                )
         saidas = conn.execute(
             "SELECT ingredient_id, quantity, menu_item_id FROM stock_movement "
             "WHERE order_id = %s AND type = 'venda' ORDER BY ingredient_id, id",
@@ -347,12 +361,27 @@ def cancel_order(order_id: int, conn: DbConn):
                     f"Cancelamento do pedido {numero}",
                 ),
             )
+            if depois_do_preparo:
+                conn.execute(
+                    "INSERT INTO stock_movement "
+                    "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
+                    "VALUES (%s, 'desperdicio', %s, %s, %s, %s)",
+                    (
+                        ingredient_id,
+                        quantidade,
+                        menu_item_id,
+                        order_id,
+                        f"Desperdício do cancelamento do pedido {numero}",
+                    ),
+                )
+
+    novo_descontado = descontado and depois_do_preparo
 
     try:
         conn.execute(
             "UPDATE customer_order SET status = 'cancelled', "
-            "stock_deducted = FALSE WHERE id = %s",
-            (order_id,),
+            "stock_deducted = %s WHERE id = %s",
+            (novo_descontado, order_id),
         )
     except psycopg.errors.RaiseException:
         raise HTTPException(
