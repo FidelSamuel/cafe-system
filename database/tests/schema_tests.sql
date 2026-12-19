@@ -219,4 +219,17 @@ UPDATE waiter_call SET status = 'attended', attended_at = now()
 INSERT INTO waiter_call (table_number, kind) VALUES (1, 'assist');
 DO $$ BEGIN RAISE NOTICE 'OK T15: uma única chamada pendente por mesa e por tipo'; END $$;
 
+-- ---------------- T16: e-mail único sem diferenciar maiúsculas; sessão guarda só hash ----------------
+SELECT pg_temp.expect_error($q$
+    INSERT INTO app_user (email, password_hash, role) VALUES ('DONO@cafe.pt', 'x', 'staff') $q$);
+INSERT INTO auth_session (user_id, token_hash, expires_at)
+SELECT id, 'hash-1', now() + interval '12 hours' FROM app_user WHERE email = 'dono@cafe.pt';
+SELECT pg_temp.expect_error($q$
+    INSERT INTO auth_session (user_id, token_hash, expires_at)
+    SELECT id, 'hash-1', now() + interval '1 hour' FROM app_user WHERE email = 'dono@cafe.pt' $q$);
+SELECT pg_temp.expect_error($q$
+    INSERT INTO auth_session (user_id, token_hash, expires_at)
+    SELECT id, 'hash-2', now() - interval '1 hour' FROM app_user WHERE email = 'dono@cafe.pt' $q$);
+DO $$ BEGIN RAISE NOTICE 'OK T16: e-mail único (maiúsculas) e sessões com hash único'; END $$;
+
 ROLLBACK;

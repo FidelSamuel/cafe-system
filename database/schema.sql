@@ -58,6 +58,21 @@ CREATE TABLE app_user (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- O e-mail é único sem diferenciar maiúsculas (Ana@cafe.pt = ana@cafe.pt).
+CREATE UNIQUE INDEX app_user_email_lower_key ON app_user (lower(email));
+
+-- Sessões de login (token opaco). Guarda o HASH do token, nunca o token:
+-- quem roubar a base não consegue usar as sessões. Logout = apagar a linha.
+CREATE TABLE auth_session (
+    id          SERIAL PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    token_hash  TEXT NOT NULL UNIQUE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ NOT NULL,
+    CHECK (expires_at > created_at)
+);
+CREATE INDEX auth_session_user_idx ON auth_session (user_id);
+
 -- ---------------------------------------------------------------
 -- Cardápio
 -- Idiomas: pt-PT obrigatório; en-GB e es-ES opcionais (a aplicação usa
