@@ -9,7 +9,7 @@ os.environ["DB_NAME"] = "cafe_test"
 from app.auth import CurrentUser, get_current_user  # noqa: E402
 from app.db import get_connection, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.security import hash_password  # noqa: E402
+from app.security import hash_password, hash_token  # noqa: E402
 
 SENHA_DE_TESTE = "senha-de-teste-123"
 
@@ -88,3 +88,20 @@ def login_as(anon_api, make_user):
         return {"Authorization": f"Bearer {resposta.json()['token']}"}
 
     return _login_as
+
+
+@pytest.fixture
+def make_device(conn):
+    """Cria uma mesa com token de dispositivo e devolve (numero, headers do tablet)."""
+    contador = iter(range(1, 1000))
+
+    def _make_device(number=None, active=True):
+        numero = number or next(contador) + 100
+        token = f"token-de-teste-da-mesa-{numero}"
+        conn.execute(
+            "INSERT INTO cafe_table (number, device_token_hash, active) VALUES (%s, %s, %s)",
+            (numero, hash_token(token), active),
+        )
+        return numero, {"X-Device-Token": token}
+
+    return _make_device

@@ -4,6 +4,7 @@ Se alguém criar uma rota nova e esquecer de a classificar, o primeiro teste
 falha. É a rede de segurança contra "esqueci de proteger a rota".
 
 public = qualquer pessoa | auth = qualquer conta | staff = staff ou admin | admin = só admin
+device = só o tablet de uma mesa (cabeçalho X-Device-Token)
 """
 import re
 
@@ -21,14 +22,14 @@ ACESSO = {
     ("POST", "/auth/logout"): "auth",
     ("GET", "/auth/me"): "auth",
     # balcão
-    ("POST", "/orders"): "staff",  # o tablet da mesa entra na próxima fatia
+    ("POST", "/orders"): "staff",  # o balcão lança pedidos com o número da mesa
     ("GET", "/orders"): "staff",
     ("GET", "/orders/{order_id}"): "staff",
     ("PATCH", "/orders/{order_id}/status"): "staff",
     ("POST", "/orders/{order_id}/pay"): "staff",
     ("POST", "/orders/{order_id}/cancel"): "staff",  # depois do preparo: só admin
     ("GET", "/tables"): "staff",
-    ("POST", "/tables/{number}/calls"): "staff",  # o tablet entra na próxima fatia
+    ("POST", "/tables/{number}/calls"): "staff",
     ("GET", "/calls"): "staff",
     ("POST", "/calls/{call_id}/attend"): "staff",
     # administração
@@ -45,6 +46,12 @@ ACESSO = {
     ("POST", "/tables"): "admin",
     ("GET", "/users"): "admin",
     ("POST", "/users"): "admin",
+    ("POST", "/tables/{number}/device-token"): "admin",
+    ("DELETE", "/tables/{number}/device-token"): "admin",
+    # tablet da mesa
+    ("POST", "/device/orders"): "device",
+    ("GET", "/device/orders"): "device",
+    ("POST", "/device/calls"): "device",
     ("POST", "/users/{user_id}/deactivate"): "admin",
 }
 
@@ -62,6 +69,8 @@ def chamar(cliente, metodo, caminho, headers=None):
     url = re.sub(r"\{[^}]+\}", "999999", caminho)
     if metodo == "GET":
         return cliente.get(url, headers=headers)
+    if metodo == "DELETE":
+        return cliente.delete(url, headers=headers)
     return cliente.request(metodo, url, json={}, headers=headers)
 
 
@@ -116,3 +125,42 @@ def test_staff_passa_nas_rotas_do_balcao(anon_api, login_as, metodo, caminho):
 def test_admin_passa_em_todas_as_rotas(anon_api, login_as, metodo, caminho):
     r = chamar(anon_api, metodo, caminho, headers=login_as("admin"))
     assert r.status_code not in (401, 403), r.text
+
+
+# ------------------------------ tablet da mesa ------------------------------
+
+@pytest.mark.parametrize("metodo,caminho", rotas("device"))
+def test_tablet_sem_token_da_401(anon_api, metodo, caminho):
+    r = chamar(anon_api, metodo, caminho)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Token de mesa ausente"
+
+
+@pytest.mark.parametrize("metodo,caminho", rotas("device"))
+def test_tablet_com_token_inventado_da_401(anon_api, metodo, caminho):
+    r = chamar(anon_api, metodo, caminho, headers={"X-Device-Token": "inventado"})
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Token de mesa inválido"
+
+
+@pytest.mark.parametrize("papel", ["staff", "admin"])
+@pytest.mark.parametrize("metodo,caminho", rotas("device"))
+def test_login_de_funcionario_nao_abre_rotas_do_tablet(anon_api, login_as, metodo, caminho, papel):
+    r = chamar(anon_api, metodo, caminho, headers=login_as(papel))
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Token de mesa ausente"
+
+
+@pytest.mark.parametrize("metodo,caminho", rotas("device"))
+def test_token_valido_passa_nas_rotas_do_tablet(anon_api, make_device, metodo, caminho):
+    _, headers = make_device()
+    r = chamar(anon_api, metodo, caminho, headers=headers)
+    assert r.status_code not in (401, 403), r.text
+
+
+@pytest.mark.parametrize("metodo,caminho", rotas("auth", "staff", "admin"))
+def test_token_de_mesa_nao_abre_nenhuma_rota_de_funcionario(anon_api, make_device, metodo, caminho):
+    _, headers = make_device()
+    r = chamar(anon_api, metodo, caminho, headers=headers)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Não autenticado"
