@@ -1,12 +1,13 @@
 from decimal import Decimal
+from app.auth import require_admin
 
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db import DbConn
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 
 class ProductionIn(BaseModel):

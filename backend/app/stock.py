@@ -1,12 +1,12 @@
 from decimal import Decimal
+from app.auth import require_admin
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db import DbConn
 
-router = APIRouter()
-
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 class StockEntryIn(BaseModel):
     quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)

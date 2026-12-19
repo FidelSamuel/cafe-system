@@ -1,13 +1,15 @@
 from decimal import Decimal
 from typing import Annotated, Literal
+from app.auth import require_admin
 
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, StringConstraints
+
 
 from app.db import DbConn
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 
 class IngredientIn(BaseModel):

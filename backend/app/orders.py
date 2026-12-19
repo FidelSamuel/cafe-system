@@ -4,12 +4,13 @@ from decimal import Decimal
 from typing import Literal
 
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.auth import StaffUser, require_staff
 from app.db import DbConn
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_staff)])
 
 OrderStatus = Literal["pending", "preparing", "ready", "delivered", "paid", "cancelled"]
 PaymentMethod = Literal["cash", "card", "mbway"]
@@ -291,7 +292,7 @@ def pay_order(order_id: int, corpo: PayIn, conn: DbConn):
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderOut)
-def cancel_order(order_id: int, conn: DbConn):
+def cancel_order(order_id: int, conn: DbConn, user: StaffUser):
     row = conn.execute(
         "SELECT status, stock_deducted, order_number FROM customer_order "
         "WHERE id = %s FOR UPDATE",
@@ -307,6 +308,11 @@ def cancel_order(order_id: int, conn: DbConn):
     if status == "cancelled":
         raise HTTPException(
             status_code=409, detail="Pedido já está cancelado"
+        )
+    if status in ("preparing", "ready", "delivered") and user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Só o administrador pode cancelar pedido já em preparo",
         )
 
     depois_do_preparo = status in ("preparing", "ready", "delivered")

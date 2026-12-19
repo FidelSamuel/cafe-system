@@ -11,6 +11,8 @@ from app.tables import router as tables_router
 from app.waiter_calls import router as waiter_calls_router
 from app.allergens import router as allergens_router
 from app.public_menu import router as public_menu_router
+from app.auth import router as auth_router
+from app.users import router as users_router
 
 
 app = FastAPI(title="Cafe System API")
@@ -23,7 +25,8 @@ app.include_router(tables_router)
 app.include_router(waiter_calls_router)
 app.include_router(allergens_router)
 app.include_router(public_menu_router)
-
+app.include_router(auth_router)
+app.include_router(users_router)
 
 @app.get("/")
 def raiz():

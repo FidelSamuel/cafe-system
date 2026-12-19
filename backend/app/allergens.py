@@ -1,8 +1,9 @@
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.db import DbConn
+from app.auth import require_admin
 
 router = APIRouter()
 
@@ -30,7 +31,7 @@ def list_allergens(conn: DbConn):
     return [_para_alergeno(r) for r in rows]
 
 
-@router.put("/menu-items/{menu_item_id}/allergens", response_model=list[AllergenOut])
+@router.put("/menu-items/{menu_item_id}/allergens", response_model=list[AllergenOut], dependencies=[Depends(require_admin)])
 def set_allergens(menu_item_id: int, corpo: AllergensIn, conn: DbConn):
     item = conn.execute(
         "SELECT 1 FROM menu_item WHERE id = %s AND active", (menu_item_id,)

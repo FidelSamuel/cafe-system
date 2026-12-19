@@ -2,12 +2,13 @@ from datetime import datetime
 from typing import Literal
 
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field  # MUDOU: entrou o Field
 
 from app.db import DbConn
+from app.auth import require_staff
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_staff)])
 
 CallKind = Literal["assist", "bill"]
 CallStatus = Literal["pending", "attended"]

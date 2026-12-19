@@ -1,8 +1,9 @@
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db import DbConn
+from app.auth import require_admin, require_staff
 
 router = APIRouter()
 
@@ -16,7 +17,12 @@ class TableOut(BaseModel):
     active: bool
 
 
-@router.post("/tables", status_code=201, response_model=TableOut)
+@router.post(
+    "/tables",
+    status_code=201,
+    response_model=TableOut,
+    dependencies=[Depends(require_admin)],
+)
 def create_table(table: TableIn, conn: DbConn):
     try:
         row = conn.execute(
@@ -31,7 +37,11 @@ def create_table(table: TableIn, conn: DbConn):
     return TableOut(number=row[0], active=row[1])
 
 
-@router.get("/tables", response_model=list[TableOut])
+@router.get(
+    "/tables",
+    response_model=list[TableOut],
+    dependencies=[Depends(require_staff)],
+)
 def list_tables(conn: DbConn):
     rows = conn.execute(
         "SELECT number, active FROM cafe_table ORDER BY number"
