@@ -239,4 +239,34 @@ SELECT pg_temp.expect_error($q$ INSERT INTO login_attempt (email, failures) VALU
 SELECT pg_temp.expect_error($q$ INSERT INTO login_attempt (email, failures) VALUES ('rui@cafe.pt', -1) $q$);
 DO $$ BEGIN RAISE NOTICE 'OK T17: login_attempt (e-mail único em minúsculas, falhas >= 0)'; END $$;
 
+-- ---------------- T18: visão dos itens sem receita ----------------
+-- Biscoito (lote) e Galão (na hora) têm receita; Vinho tinto não controla estoque.
+INSERT INTO menu_item (name_pt, price, stock_mode) VALUES
+    ('Torrada sem receita', 2.00, 'on_demand'),
+    ('Bolo sem receita',    3.00, 'batch');
+DO $$ BEGIN
+    IF (SELECT array_agg(m.name_pt ORDER BY m.name_pt)
+          FROM menu_item_recipe_status s JOIN menu_item m ON m.id = s.menu_item_id
+         WHERE s.missing_recipe) IS DISTINCT FROM ARRAY['Bolo sem receita', 'Torrada sem receita'] THEN
+        RAISE EXCEPTION 'T18 falhou: só os dois itens sem receita deveriam aparecer';
+    END IF;
+    IF (SELECT count(*) FROM menu_item_recipe_status) <> (SELECT count(*) FROM menu_item) THEN
+        RAISE EXCEPTION 'T18 falhou: a visão deve ter uma linha por item';
+    END IF;
+END $$;
+-- Acrescentar uma receita tira o item da lista; apagar a receita põe de volta.
+INSERT INTO recipe_item (menu_item_id, ingredient_id, quantity)
+SELECT m.id, i.id, 100 FROM menu_item m, ingredient i
+ WHERE m.name_pt = 'Torrada sem receita' AND i.name = 'Farinha';
+DELETE FROM recipe_item
+ WHERE menu_item_id = (SELECT id FROM menu_item WHERE name_pt = 'Galão');
+DO $$ BEGIN
+    IF (SELECT array_agg(m.name_pt ORDER BY m.name_pt)
+          FROM menu_item_recipe_status s JOIN menu_item m ON m.id = s.menu_item_id
+         WHERE s.missing_recipe) IS DISTINCT FROM ARRAY['Bolo sem receita', 'Galão'] THEN
+        RAISE EXCEPTION 'T18 falhou: depois de mexer nas receitas a lista está errada';
+    END IF;
+    RAISE NOTICE 'OK T18: visão menu_item_recipe_status (sem receita só se controla estoque)';
+END $$;
+
 ROLLBACK;
