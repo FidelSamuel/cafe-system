@@ -70,6 +70,12 @@ ACESSO = {
     ("GET", "/finance/daily-revenue"): "admin",
     ("GET", "/finance/margins"): "admin",
     ("GET", "/finance/summary"): "admin",
+    # categorias do cardápio
+    ("POST", "/categories"): "admin",
+    ("GET", "/categories"): "admin",
+    ("PUT", "/categories/{category_id}"): "admin",
+    ("DELETE", "/categories/{category_id}"): "admin",
+    ("PUT", "/menu-items/{menu_item_id}/category"): "admin",
 }
 
 

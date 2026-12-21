@@ -3,7 +3,7 @@ from decimal import Decimal
 CHAVES_PUBLICAS = {
     "id", "name_pt", "name_en", "name_es",
     "description_pt", "description_en", "description_es",
-    "price", "image_url", "allergens",
+    "price", "image_url", "allergens", "category",
 }
 
 

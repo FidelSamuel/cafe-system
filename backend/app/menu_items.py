@@ -197,3 +197,30 @@ def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
 
     row = _buscar_linha(conn, menu_item_id)
     return _montar_item(row, _buscar_receita(conn, menu_item_id))
+
+
+class CategoryChangeIn(BaseModel):
+    category_id: int | None
+
+
+@router.put(
+    "/menu-items/{menu_item_id}/category", response_model=MenuItemOut
+)
+def put_category(menu_item_id: int, body: CategoryChangeIn, conn: DbConn):
+    row = _buscar_linha(conn, menu_item_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    if body.category_id is not None:
+        existe = conn.execute(
+            "SELECT 1 FROM category WHERE id = %s", (body.category_id,)
+        ).fetchone()
+        if existe is None:
+            raise HTTPException(
+                status_code=422, detail="Categoria inexistente"
+            )
+    conn.execute(
+        "UPDATE menu_item SET category_id = %s WHERE id = %s",
+        (body.category_id, menu_item_id),
+    )
+    row = _buscar_linha(conn, menu_item_id)
+    return _montar_item(row, _buscar_receita(conn, menu_item_id))

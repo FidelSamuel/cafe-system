@@ -9,6 +9,14 @@ from app.db import DbConn
 router = APIRouter()
 
 
+class PublicCategoryOut(BaseModel):
+    id: int
+    name_pt: str
+    name_en: str | None
+    name_es: str | None
+    sort_order: int
+
+
 class PublicItemOut(BaseModel):
     id: int
     name_pt: str
@@ -19,6 +27,7 @@ class PublicItemOut(BaseModel):
     description_es: str | None
     price: Decimal
     image_url: str | None
+    category: PublicCategoryOut | None
     allergens: list[AllergenOut]
 
 
@@ -26,9 +35,11 @@ class PublicItemOut(BaseModel):
 def public_menu(conn: DbConn):
     itens = conn.execute(
         "SELECT m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
-        "m.description_en, m.description_es, m.price, m.image_url "
+        "m.description_en, m.description_es, m.price, m.image_url, "
+        "c.id, c.name_pt, c.name_en, c.name_es, c.sort_order "
         "FROM menu_item m "
         "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
+        "LEFT JOIN category c ON c.id = m.category_id "
         "WHERE m.active AND m.available AND NOT s.missing_recipe "
         "ORDER BY m.name_pt, m.id"
     ).fetchall()
@@ -47,7 +58,16 @@ def public_menu(conn: DbConn):
         PublicItemOut(
             id=r[0], name_pt=r[1], name_en=r[2], name_es=r[3],
             description_pt=r[4], description_en=r[5], description_es=r[6],
-            price=r[7], image_url=r[8], allergens=por_item[r[0]],
+            price=r[7], image_url=r[8],
+            category=(
+                PublicCategoryOut(
+                    id=r[9], name_pt=r[10], name_en=r[11],
+                    name_es=r[12], sort_order=r[13],
+                )
+                if r[9] is not None
+                else None
+            ),
+            allergens=por_item[r[0]],
         )
         for r in itens
     ]
