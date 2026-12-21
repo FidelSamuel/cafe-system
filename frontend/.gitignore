@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Fotos do café: só entram no repositório com autorização da Silvana
+public/fotos
