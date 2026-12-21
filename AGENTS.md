@@ -42,7 +42,7 @@ cd "$HOME\Documents\cafe-system\backend"
 python -m pytest
 ```
 
-Estado esperado na última atualização deste arquivo: **435 testes de API passando** e **18 testes de esquema em SQL** (confirmar `OK T18`):
+Estado esperado na última atualização deste arquivo: **503 testes de API passando** e **19 testes de esquema em SQL** (confirmar `OK T19`):
 
 ```powershell
 psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/tests/schema_tests.sql
@@ -67,6 +67,8 @@ backend/app/users.py        # contas (criar, listar, desativar, redefinir senha)
 backend/app/create_admin.py # script para criar o primeiro administrador
 backend/app/device.py       # tablet da mesa: token, pedidos, conta, chamada
 backend/app/events.py       # eventos (lista pública e gestão do administrador)
+backend/app/expenses.py     # despesas (só administrador: criar, listar, ver, editar, apagar)
+backend/app/finance.py      # faturação por dia, margem bruta e resumo do período (lê as views)
 backend/app/ingredients.py  # ingredientes
 backend/app/stock.py        # entradas de estoque
 backend/app/menu_items.py   # itens do cardápio e receitas
@@ -79,23 +81,23 @@ backend/app/public_menu.py  # cardápio público (sem receita, custo nem estoque
 backend/tests/conftest.py   # fixtures (ver seção 8)
 backend/tests/test_access_matrix.py  # toda rota precisa estar classificada (ver seção 7)
 database/schema.sql         # esquema completo (fonte da verdade do banco)
-database/migrations/        # alterações numeradas para bases JÁ existentes (001, 002, 003...)
+database/migrations/        # alterações numeradas para bases JÁ existentes (001 a 004...)
 database/tests/schema_tests.sql      # testes do esquema, dentro de BEGIN ... ROLLBACK
 ```
 
 ## 5. O que já está feito
 
-**45 rotas**, todas classificadas na matriz de acesso (`public` 7, `auth` 3, `staff` 10, `admin` 21, `device` 4):
+**53 rotas**, todas classificadas na matriz de acesso (`public` 7, `auth` 3, `staff` 10, `admin` 29, `device` 4):
 
 - **Públicas:** `GET /`, `/health`, `/health/db`; cardápio (`GET /public/menu`); alérgenos (`GET /allergens`); eventos (`GET /public/events?range=week|month`); `POST /auth/login`.
 - **Qualquer conta:** `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`.
 - **Balcão (`staff` ou `admin`):** pedidos (`POST/GET /orders`, `GET /orders/{id}`, `PATCH /orders/{id}/status`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel`), mesas (`GET /tables`), chamadas (`POST /tables/{n}/calls`, `GET /calls`, `POST /calls/{id}/attend`).
-- **Administrador:** ingredientes e entradas, itens do cardápio, receitas, produção em lote, alérgenos por item, mesas (`POST /tables`), token do tablet (`POST/DELETE /tables/{n}/device-token`), eventos (`GET/POST /events`, `PUT/DELETE /events/{id}`), contas (`GET/POST /users`, `POST /users/{id}/deactivate`, `POST /users/{id}/reset-password`).
+- **Administrador:** ingredientes e entradas, itens do cardápio, receitas, produção em lote, alérgenos por item, mesas (`POST /tables`), token do tablet (`POST/DELETE /tables/{n}/device-token`), eventos (`GET/POST /events`, `PUT/DELETE /events/{id}`), contas (`GET/POST /users`, `POST /users/{id}/deactivate`, `POST /users/{id}/reset-password`), despesas (`POST/GET /expenses`, `GET/PUT/DELETE /expenses/{id}`) e finanças (`GET /finance/daily-revenue`, `/finance/margins`, `/finance/summary`).
 - **Tablet da mesa (cabeçalho `X-Device-Token`):** `POST/GET /device/orders`, `GET /device/bill`, `POST /device/calls`.
 
-O banco tem as views `low_stock_ingredient`, `v_order_total`, `daily_revenue`, `menu_item_margin` e `menu_item_recipe_status`. A tabela `expense` existe, mas **ainda não há rotas de finanças**.
+O banco tem as views `low_stock_ingredient`, `v_order_total`, `daily_revenue`, `menu_item_margin` e `menu_item_recipe_status`. A tabela `expense` guarda quem registou cada despesa (`created_by`).
 
-Testes: **435 de API** (pytest) e **18 de esquema** (SQL, T1 a T18).
+Testes: **503 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
 
 ## 6. Regras de domínio (não quebre)
 
@@ -103,9 +105,10 @@ Testes: **435 de API** (pytest) e **18 de esquema** (SQL, T1 a T18).
 - **Item incompleto = controla estoque (`on_demand` ou `batch`) e não tem nenhuma linha de receita.** Itens `none` nunca precisam de receita. Essa regra tem **uma única definição**: a view `menu_item_recipe_status` (`missing_recipe`). **Não a reescreva em Python:** leia a view. Efeitos: o cardápio público **esconde** o item; o painel do administrador continua a vê-lo e mostra `missing_recipe`; **criar pedido com ele é recusado (409)**, no balcão e no tablet (o tablet vê sempre a mensagem genérica "Item indisponível no momento").
 - **Saldos só mudam por movimentos.** `ingredient.stock` e `menu_item.stock_quantity` nunca são editados à mão. A API **insere** linhas em `stock_movement` (ingredientes) e `item_stock_movement` (unidades prontas), e **triggers do banco** atualizam os saldos.
 - **Cada movimento guarda quem o fez (`created_by`):** venda no balcão, cancelamento (ajuste e desperdício), entrada de estoque e produção. Movimentos de pedidos do **tablet ficam sem autor** (`NULL`), porque a mesa não tem conta.
-- Os movimentos são **só de acrescentar** (um trigger proíbe `UPDATE`/`DELETE`). Correção = novo movimento de tipo `ajuste`. Por isso as chaves estrangeiras vindas dos movimentos são `RESTRICT`: itens, ingredientes e usuários devem ser **arquivados** (`active = FALSE`), não apagados. (Ainda não há rotas de arquivar item ou ingrediente; é uma pendência.)
+- Os movimentos são **só de acrescentar** (um trigger proíbe `UPDATE`/`DELETE`). Correção = novo movimento de tipo `ajuste`. Por isso as chaves estrangeiras vindas dos movimentos **impedem apagar** o item, o ingrediente ou o usuário referenciado: eles devem ser **arquivados** (`active = FALSE`), não apagados. (Ainda não há rotas de arquivar item ou ingrediente; é uma pendência. Confirmado em experiência: depois de uma venda, nem o pedido, nem o item, nem o ingrediente podem ser apagados; só arquivados por `UPDATE ... SET active = FALSE`.)
 - Sinais: `entrada` positiva; `saida`, `producao`, `venda`, `desperdicio` negativos; `ajuste` com qualquer sinal (≠ 0). `item_stock_movement` não tem `saida`.
 - **O estoque pode ficar negativo** (decisão tomada): o café não deve recusar o registro de algo que já aconteceu; o saldo negativo aparece na view `low_stock_ingredient`. A venda de um item em lote **não confere** se há unidades prontas (decisão ainda em aberto).
+- **Finanças (decisões do dono):** tudo só do **administrador** (o balcão recebe 403); despesas podem ser **editadas e apagadas** (o autor, `created_by`, não muda ao editar); a margem é **bruta** (o preço já inclui IVA; a taxa fica para combinar com um contabilista); o custo do ingrediente é o **último preço pago** (`unit_cost` de cada entrada de estoque atualiza `ingredient.cost_per_unit`; entrada sem preço não mexe nele); o custo da receita é copiado para `order_item.unit_cost` no momento da venda. A faturação só conta pedidos **pagos**, no dia de **Lisboa** (a view `daily_revenue`). Períodos: `start` e `end` obrigatórios, no máximo 366 dias, `start` depois de `end` dá 422. **Leia as views; não recalcule faturação nem margem em Python.**
 - **Dinheiro e quantidades em `NUMERIC`/`Decimal`, nunca `float`.** Na API as quantidades saem como texto (`"2500.500"`).
 - `ingredient.name` é único **sem diferenciar maiúsculas** (índice em `lower(name)`) e a API corta espaços nas pontas.
 - O total do pedido **não é guardado**: vem da view `v_order_total`. Preço, nome e custo são **copiados para `order_item` no momento do pedido** (nunca confie em preço vindo do cliente).
@@ -154,7 +157,7 @@ Testes: **435 de API** (pytest) e **18 de esquema** (SQL, T1 a T18).
 - `.fetchone()` pode devolver `None`.
 - Nos testes de saldo, cuidado para não confundir **o que foi consumido** com **o que sobrou**.
 - Falhas de conexão com o banco nos testes costumam ser: serviço do PostgreSQL desligado ou `.env` errado.
-- VS Code em "Modo Restrito" ou aberto como administrador causa avisos falsos do Pylance e pode criar pastas no lugar errado; a pasta deve ser confiável e o editor aberto num PowerShell normal.
+- VS Code em "Modo Restrito" ou aberto como administrador causa avisos falsos do Pylance; a pasta deve ser confiável e o editor aberto num PowerShell normal. O PowerShell de administrador começa em `C:\Windows\System32`, então um comando rodado sem `cd` antes cria arquivos lá.
 - **Ordem de travas (deadlock):** pedidos que mexem nas mesmas linhas devem travá-las **sempre na mesma ordem**: itens do cardápio em ordem crescente de id, depois ingredientes em ordem crescente de id (o cancelamento segue a mesma ordem).
 - **Mudança de estado: use `UPDATE ... WHERE status NOT IN (...)` condicional**, e não "ler e depois gravar".
 - **Limites que contam linhas (como os 5 pedidos pendentes por mesa):** trave a linha da mesa (`SELECT ... FOR UPDATE`) antes de contar, para dois toques simultâneos não furarem o limite.
@@ -170,8 +173,8 @@ Sugestões de desenho (o usuário decide). Ordem acordada:
 
 1. ~~Endurecimento do login e do tablet~~ (feito).
 2. ~~Itens sem receita escondidos do cliente e registro de quem fez cada movimento~~ (feito).
-3. **Atualizar `AGENTS.md` e `README.md`** (este arquivo).
-4. **Financeiro:** despesas (`expense`), faturação por dia (`daily_revenue`), margem por item (`menu_item_margin`). As views e a tabela já existem; faltam as rotas.
+3. ~~Atualizar `AGENTS.md` e `README.md`~~ (feito; atualizados de novo após o financeiro).
+4. ~~Financeiro (despesas, faturação por dia, margem bruta e resumo)~~ (feito).
 5. **Telas em TypeScript** (tablet em modo quiosque, balcão, administrador), com i18n dos três idiomas.
 6. **Preparar a nuvem (UE):** HTTPS, CORS, backup, desligar `/docs`, segredos fora do código. O usuário ainda vai pesquisar preços.
 7. Depois: dados fictícios com análises (é um projeto de Ciências de Dados), testes ponta a ponta com Playwright, paginação de `GET /orders` (hoje sem limite e com três consultas por pedido), teste do caminho real de `get_db` para mais rotas.

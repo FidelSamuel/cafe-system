@@ -4,7 +4,7 @@ Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café 
 
 > **English:** ordering and back-office system for a café. A tablet on each table lets customers browse the menu, place orders and call the waiter; the staff sees the orders at the counter, and the admin manages ingredients, recipes, batch production, stock, events and accounts. Backend in Python (FastAPI + PostgreSQL, raw SQL), developed test-first, with real authentication (opaque server-side sessions, Argon2id passwords, login lockout, per-table device tokens).
 
-**Estado:** em desenvolvimento. O backend está pronto para o uso interno do café, com **435 testes de API** e **18 testes de esquema em SQL** passando. As telas (TypeScript) e o controle financeiro ainda estão por fazer (veja o [roadmap](#roadmap)).
+**Estado:** em desenvolvimento. O backend já cobre pedidos, estoque, tablet, eventos, finanças e segurança, com **503 testes de API** e **19 testes de esquema em SQL** passando. As telas (TypeScript) ainda estão por fazer (veja o [roadmap](#roadmap)).
 
 ## O que o projeto vai ser
 
@@ -28,14 +28,14 @@ Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café 
 - **Mesas e chamadas ao empregado**, com uma única chamada pendente por mesa e por tipo.
 - **Tablet da mesa**: faz pedidos (no máximo 5 aguardando por mesa), vê só os pedidos da própria mesa e o valor a pagar; quando o balcão paga, a conta volta a zero.
 - **Eventos** do café: lista pública da semana ou do mês (no fuso de Lisboa) e gestão pelo administrador.
+- **Finanças (só o administrador):** despesas (registar, listar por período e categoria, editar, apagar), faturação por dia, **margem bruta por item** e resumo de um período (faturação, despesas e resultado). O custo de cada ingrediente é o **último preço pago** nas entradas de estoque, e cada venda guarda o custo da receita no momento, por isso a margem de uma venda antiga não muda quando o fornecedor sobe o preço. Os dias são contados no fuso de Lisboa.
 
 **Segurança**
 - **Login com sessão opaca no servidor:** o token é aleatório, mostrado uma só vez, e o banco guarda apenas o hash (SHA-256); a sessão vale 12 horas e pode ser encerrada.
 - **Senhas com Argon2id**, de 12 a 128 caracteres; troca de senha pelo próprio usuário e redefinição pelo administrador (que derruba as sessões da conta).
 - **Bloqueio de login:** 5 senhas erradas seguidas bloqueiam o e-mail por 10 minutos, inclusive e-mails que não existem, para não revelar quais contas existem. Quando o e-mail não existe, o login ainda gasta o mesmo trabalho de verificação de senha, para o tempo de resposta não denunciar a conta.
 - **Perfis separados**, `admin` e `staff` (o balcão), e **token por mesa** para os tablets.
-- **Matriz de acesso testada:** um teste lista todas as 45 rotas com o seu nível de acesso e falha se uma rota nova for esquecida sem proteção.
-- Esquema do banco com alertas de estoque baixo e relatórios prontos (faturação por dia, margem por item).
+- **Matriz de acesso testada:** um teste lista todas as 53 rotas com o seu nível de acesso e falha se uma rota nova for esquecida sem proteção.
 
 ### Rotas da API
 
@@ -66,7 +66,7 @@ Níveis de acesso: **pública** (qualquer pessoa), **conta** (qualquer usuário 
 | POST | `/device/calls` | tablet | o tablet chama o empregado |
 | POST, GET | `/ingredients` | admin | cadastra e lista ingredientes |
 | GET | `/ingredients/{id}` | admin | mostra um ingrediente com o seu estoque |
-| POST | `/ingredients/{id}/entries` | admin | registra uma entrada de estoque |
+| POST | `/ingredients/{id}/entries` | admin | registra uma entrada de estoque (com preço, atualiza o custo do ingrediente) |
 | POST, GET | `/menu-items` | admin | cadastra e lista os itens do cardápio (com `missing_recipe`) |
 | GET | `/menu-items/{id}` | admin | mostra um item com a sua receita |
 | PUT | `/menu-items/{id}/recipe` | admin | define (substitui) a receita de um item |
@@ -79,6 +79,11 @@ Níveis de acesso: **pública** (qualquer pessoa), **conta** (qualquer usuário 
 | GET, POST | `/users` | admin | lista e cria contas |
 | POST | `/users/{id}/deactivate` | admin | desativa uma conta e encerra as sessões dela |
 | POST | `/users/{id}/reset-password` | admin | redefine a senha de outra conta |
+| POST, GET | `/expenses` | admin | regista uma despesa e lista (filtros `start`, `end`, `category`) |
+| GET, PUT, DELETE | `/expenses/{id}` | admin | vê, edita ou apaga uma despesa |
+| GET | `/finance/daily-revenue` | admin | faturação por dia de um período (`start`, `end`) |
+| GET | `/finance/margins` | admin | margem bruta de cada item ativo |
+| GET | `/finance/summary` | admin | faturação, despesas e resultado de um período |
 
 Com o servidor ligado, a documentação interativa fica em `http://127.0.0.1:8000/docs`.
 
@@ -94,7 +99,7 @@ Com o servidor ligado, a documentação interativa fica em `http://127.0.0.1:800
 
 Os comandos são para o PowerShell do Windows. Em Linux ou macOS, troque `.venv\Scripts\Activate.ps1` por `source .venv/bin/activate` e `Copy-Item` por `cp`.
 
-**Pré-requisitos:** Python 3.12 ou mais novo (desenvolvido em 3.15) e PostgreSQL 16 ou mais novo (desenvolvido em 19).
+**Pré-requisitos:** Python 3.13 ou mais novo (testado em 3.13 e 3.15) e PostgreSQL 16 ou mais novo (testado em 16 e 19).
 
 ### 1. Banco de dados
 
@@ -179,6 +184,8 @@ cafe-system/
 - **Quantidades e dinheiro em `NUMERIC`/`Decimal`**, nunca em `float`, para não acumular erros de arredondamento. Nos testes, as quantidades são enviadas como texto (`"2500.500"`) para preservar a precisão.
 - **Sessão opaca no servidor, e não JWT.** Cada sessão é uma linha no banco: dá para encerrá-la na hora, desativar uma conta derruba as sessões dela, e o banco nunca guarda o token, só o hash.
 - **Falhas de login precisam ficar gravadas.** A conexão com o banco desfaz tudo quando uma rota levanta uma exceção; por isso as rotas de login e de troca de senha *retornam* a resposta de erro em vez de levantá-la, e testes do "caminho real" (sem troca de conexão) provam que o bloqueio persiste.
+- **Margem bruta, com o custo no momento da venda.** O preço ao cliente já inclui IVA, e a margem não o desconta: o IVA e a taxa aplicável devem ser combinados com um contabilista. O custo da receita é copiado para cada linha do pedido na hora da venda.
+- **Nada do que já foi vendido se apaga.** Depois de uma venda, o pedido, o item e o ingrediente ficam presos pelo histórico de movimentos; o que sai do cardápio é arquivado, não apagado.
 - **Uma regra, uma definição.** "Item sem receita" vive numa view do banco, e o cardápio, o painel e a criação de pedidos leem a mesma view.
 - **Produção em lote numa única transação.** Se qualquer passo falhar, nada fica gravado. O `commit` acontece antes de a resposta ser enviada.
 - **O estoque pode ficar negativo.** O café não deve recusar o registro de algo que já aconteceu; um saldo negativo indica uma contagem errada e aparece no alerta de estoque baixo.
@@ -204,7 +211,7 @@ O projeto foi feito de forma incremental, com testes escritos antes do código e
 - [x] Tablet da mesa (token por mesa, pedidos, valor a pagar, chamada) e eventos
 - [x] Bloqueio de login, troca e redefinição de senha, limite de pedidos por mesa
 - [x] Itens sem receita escondidos do cliente e registro de quem fez cada movimento
-- [ ] Controle financeiro (despesas, faturação, margem)
+- [x] Controle financeiro (despesas, faturação por dia, margem bruta e resumo)
 - [ ] Telas em TypeScript: tablet da mesa, balcão e administrador
 - [ ] Preparar a publicação na nuvem (UE): HTTPS, CORS, backup, `/docs` desligado, segredos fora do código
 - [ ] Testes ponta a ponta, dados fictícios com análises e publicação
