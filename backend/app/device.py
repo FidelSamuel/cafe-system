@@ -1,5 +1,5 @@
-from typing import Annotated, TypeAlias
 from decimal import Decimal
+from typing import Annotated, TypeAlias
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -11,6 +11,8 @@ from app.security import hash_token, new_token
 from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call
 
 router = APIRouter()
+
+MAX_PENDENTES_POR_MESA = 5
 
 
 class DeviceTokenOut(BaseModel):
@@ -27,6 +29,12 @@ class DeviceOrderItemIn(BaseModel):
 class DeviceOrderIn(BaseModel):
     notes: str | None = Field(default=None, max_length=200)
     items: list[DeviceOrderItemIn] = Field(min_length=1, max_length=30)
+
+
+class BillOut(BaseModel):
+    table_number: int
+    total_due: Decimal
+    open_orders: int
 
 
 def get_device_table(
@@ -84,6 +92,22 @@ def revoke_device_token(number: int, conn: DbConn):
 
 @router.post("/device/orders", status_code=201, response_model=OrderOut)
 def create_device_order(corpo: DeviceOrderIn, conn: DbConn, mesa: DeviceTable):
+    conn.execute(
+        "SELECT 1 FROM cafe_table WHERE number = %s FOR UPDATE", (mesa,)
+    ).fetchone()
+    pendentes = conn.execute(
+        "SELECT count(*) FROM customer_order "
+        "WHERE table_number = %s AND status = 'pending'",
+        (mesa,),
+    ).fetchone()[0]
+    if pendentes >= MAX_PENDENTES_POR_MESA:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Há demasiados pedidos a aguardar nesta mesa. "
+                "Chame o empregado."
+            ),
+        )
     pedido = OrderIn(
         table_number=mesa,
         notes=corpo.notes,
@@ -120,12 +144,6 @@ def list_device_orders(conn: DbConn, mesa: DeviceTable):
 @router.post("/device/calls", status_code=201, response_model=WaiterCallOut)
 def create_device_call(corpo: WaiterCallIn, conn: DbConn, mesa: DeviceTable):
     return create_call(mesa, corpo, conn)
-
-
-class BillOut(BaseModel):
-    table_number: int
-    total_due: Decimal
-    open_orders: int
 
 
 @router.get("/device/bill", response_model=BillOut)

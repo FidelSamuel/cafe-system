@@ -22,6 +22,7 @@ ACESSO = {
     ("GET", "/public/events"): "public",
     ("POST", "/auth/logout"): "auth",
     ("GET", "/auth/me"): "auth",
+    ("POST", "/auth/change-password"): "auth",
     # balcão
     ("POST", "/orders"): "staff",  # o balcão lança pedidos com o número da mesa
     ("GET", "/orders"): "staff",
@@ -59,6 +60,7 @@ ACESSO = {
     ("GET", "/device/bill"): "device",
     ("POST", "/device/calls"): "device",
     ("POST", "/users/{user_id}/deactivate"): "admin",
+    ("POST", "/users/{user_id}/reset-password"): "admin",
 }
 
 

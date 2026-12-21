@@ -1,11 +1,12 @@
 from typing import Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.auth import AdminUser, require_admin
 from app.db import DbConn
+from app.login_guard import limpar_falhas, normalizar_email
 from app.security import hash_password
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -72,3 +73,28 @@ def deactivate(user_id: int, conn: DbConn, admin: AdminUser):
         raise HTTPException(status_code=404, detail="Conta não encontrada")
     conn.execute("DELETE FROM auth_session WHERE user_id = %s", (user_id,))
     return UserOut(id=row[0], email=row[1], role=row[2], active=row[3])
+
+
+class ResetPasswordIn(BaseModel):
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+@router.post("/users/{user_id}/reset-password", status_code=204)
+def reset_password(
+    user_id: int, corpo: ResetPasswordIn, conn: DbConn, admin: AdminUser
+):
+    if user_id == admin.id:
+        raise HTTPException(
+            status_code=409,
+            detail="Use a troca de senha da própria conta",
+        )
+    row = conn.execute(
+        "UPDATE app_user SET password_hash = %s WHERE id = %s "
+        "RETURNING email",
+        (hash_password(corpo.new_password), user_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    conn.execute("DELETE FROM auth_session WHERE user_id = %s", (user_id,))
+    limpar_falhas(conn, normalizar_email(row[0]))
+    return Response(status_code=204)
