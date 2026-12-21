@@ -2,55 +2,83 @@
 
 Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café em Portugal.
 
-> **English:** ordering and back-office system for a café. Tablets on each table send orders to the staff; the admin side tracks ingredient stock (with recipes and batch production) and finances. Backend in Python (FastAPI + PostgreSQL), developed test-first.
+> **English:** ordering and back-office system for a café. A tablet on each table lets customers browse the menu, place orders and call the waiter; the staff sees the orders at the counter, and the admin manages ingredients, recipes, batch production, stock, events and accounts. Backend in Python (FastAPI + PostgreSQL, raw SQL), developed test-first, with real authentication (opaque server-side sessions, Argon2id passwords, login lockout, per-table device tokens).
 
-**Estado:** em desenvolvimento. O backend já cobre estoque, pedidos, mesas, chamadas ao empregado, alérgenos e cardápio público, com **107 testes de API passando**; o login e as telas ainda estão por fazer (veja o [roadmap](#roadmap)).
+**Estado:** em desenvolvimento. O backend está pronto para o uso interno do café, com **435 testes de API** e **18 testes de esquema em SQL** passando. As telas (TypeScript) e o controle financeiro ainda estão por fazer (veja o [roadmap](#roadmap)).
 
 ## O que o projeto vai ser
 
-- **Tablets nas mesas**, cada um ligado a um número de mesa, com o cardápio em três idiomas (português de Portugal, inglês britânico e espanhol da Espanha), fotos e botão para chamar o empregado.
-- **Tela fixa no balcão** que mostra os pedidos e as chamadas ao empregado.
-- **Painel do administrador** com controle de estoque (ingredientes, receitas, produção) e controle financeiro.
+- **Tablets nas mesas**, cada um ligado a uma mesa por um token de dispositivo. O cliente vê o cardápio em três idiomas (português de Portugal, inglês britânico e espanhol da Espanha), faz pedidos, vê os pedidos e o **valor a pagar** da própria mesa, vê os eventos da semana e do mês e chama o empregado. Nada mais: o tablet não navega nem faz login.
+- **Tela fixa no balcão** que mostra os pedidos e as chamadas ao empregado, para a equipa.
+- **Painel do administrador** com controle de estoque (ingredientes, receitas, produção), eventos, contas e controle financeiro.
 - O desenho visual partiu de um protótipo feito no Base44, usado só como referência de design. O sistema real é este repositório.
 
 ## O que já funciona
 
-- Cadastro de **ingredientes**, sem duplicatas (`Farinha`, `farinha` e ` Farinha ` são o mesmo ingrediente).
-- **Entradas de estoque** com quantidades decimais exatas e preço pago opcional.
-- Cadastro de **itens do cardápio** (nomes em três idiomas, preço, modo de estoque) e definição de **receitas**.
+**Estoque e cardápio**
+- Cadastro de **ingredientes**, sem duplicatas (`Farinha`, `farinha` e ` Farinha ` são o mesmo ingrediente), e **entradas de estoque** com quantidades decimais exatas e preço pago opcional.
+- **Itens do cardápio** em três idiomas, com **receitas** e três modos de estoque (sem controle, feito na hora, feito em lote).
 - **Produção em lote**: "fiz 20 biscoitos" soma 20 unidades prontas e desconta da receita os ingredientes gastos, tudo numa única transação (ou tudo é gravado, ou nada).
-- **Histórico de movimentos de estoque** que não pode ser editado nem apagado, e saldos que só mudam por esses movimentos.
-- **Pedidos** com desconto de estoque na criação conforme o modo do item, avanço de estados, pagamento único e cancelamento: antes do preparo o estoque volta; depois de feito, o consumo é registrado como **desperdício**.
-- **Mesas e chamadas ao empregado**, com uma única chamada pendente por mesa e por tipo.
+- **Histórico de movimentos de estoque** que não pode ser editado nem apagado, com **registro de quem fez cada ação** (venda, cancelamento, entrada, produção). Os saldos só mudam por esses movimentos.
+- **Itens sem receita ficam escondidos do cliente**, o painel do administrador avisa "falta a receita" e o servidor recusa pedidos desses itens, mesmo que alguém tente pedir pelo número do item.
 - **Alérgenos**: os 14 de declaração obrigatória na UE, definidos por item.
-- **Cardápio público** para o tablet: só itens ativos e disponíveis, em ordem alfabética, nos três idiomas, com preço, foto e alérgenos, sem expor receita, custo nem quantidade em estoque.
+
+**Pedidos**
+- Desconto de estoque na criação, avanço de estados, pagamento único e cancelamento: antes do preparo o estoque volta; depois de feito, o consumo é registrado como **desperdício**, e só o administrador pode cancelar nessa fase.
+- **Mesas e chamadas ao empregado**, com uma única chamada pendente por mesa e por tipo.
+- **Tablet da mesa**: faz pedidos (no máximo 5 aguardando por mesa), vê só os pedidos da própria mesa e o valor a pagar; quando o balcão paga, a conta volta a zero.
+- **Eventos** do café: lista pública da semana ou do mês (no fuso de Lisboa) e gestão pelo administrador.
+
+**Segurança**
+- **Login com sessão opaca no servidor:** o token é aleatório, mostrado uma só vez, e o banco guarda apenas o hash (SHA-256); a sessão vale 12 horas e pode ser encerrada.
+- **Senhas com Argon2id**, de 12 a 128 caracteres; troca de senha pelo próprio usuário e redefinição pelo administrador (que derruba as sessões da conta).
+- **Bloqueio de login:** 5 senhas erradas seguidas bloqueiam o e-mail por 10 minutos, inclusive e-mails que não existem, para não revelar quais contas existem. Quando o e-mail não existe, o login ainda gasta o mesmo trabalho de verificação de senha, para o tempo de resposta não denunciar a conta.
+- **Perfis separados**, `admin` e `staff` (o balcão), e **token por mesa** para os tablets.
+- **Matriz de acesso testada:** um teste lista todas as 45 rotas com o seu nível de acesso e falha se uma rota nova for esquecida sem proteção.
 - Esquema do banco com alertas de estoque baixo e relatórios prontos (faturação por dia, margem por item).
 
 ### Rotas da API
 
-| Método | Rota | O que faz |
-|---|---|---|
-| GET | `/`, `/health`, `/health/db` | apresentação da API e verificações de saúde |
-| POST | `/ingredients` | cadastra um ingrediente |
-| GET | `/ingredients`, `/ingredients/{id}` | lista os ingredientes, ou mostra um com o seu estoque |
-| POST | `/ingredients/{id}/entries` | registra uma entrada de estoque |
-| POST | `/menu-items` | cadastra um item do cardápio |
-| GET | `/menu-items`, `/menu-items/{id}` | lista os itens (sem receita), ou mostra um com a sua receita |
-| PUT | `/menu-items/{id}/recipe` | define (substitui) a receita de um item |
-| POST | `/menu-items/{id}/production` | produz um lote de um item feito em lote |
-| POST | `/orders` | cria um pedido e desconta o estoque conforme o modo de cada item |
-| GET | `/orders`, `/orders/{id}` | lista os pedidos (com filtros de estado e mesa), ou mostra um |
-| PATCH | `/orders/{id}/status` | avança o estado do pedido |
-| POST | `/orders/{id}/pay` | paga o pedido (pagar duas vezes dá 409) |
-| POST | `/orders/{id}/cancel` | cancela: antes do preparo devolve o estoque, depois vira desperdício |
-| POST | `/tables` | cadastra uma mesa |
-| GET | `/tables` | lista as mesas |
-| POST | `/tables/{number}/calls` | chama o empregado para uma mesa |
-| GET | `/calls` | lista as chamadas (pendentes, por padrão) |
-| POST | `/calls/{id}/attend` | marca uma chamada como atendida |
-| GET | `/allergens` | lista os 14 alérgenos da UE |
-| PUT | `/menu-items/{id}/allergens` | define (substitui) os alérgenos de um item |
-| GET | `/public/menu` | cardápio público do tablet, sem dados internos |
+Níveis de acesso: **pública** (qualquer pessoa), **conta** (qualquer usuário logado), **balcão** (`staff` ou `admin`), **admin** e **tablet** (cabeçalho `X-Device-Token`).
+
+| Método | Rota | Acesso | O que faz |
+|---|---|---|---|
+| GET | `/`, `/health`, `/health/db` | pública | apresentação da API e verificações de saúde |
+| GET | `/public/menu` | pública | cardápio do tablet, sem dados internos e sem itens sem receita |
+| GET | `/public/events` | pública | eventos publicados da semana (padrão) ou do mês (`?range=month`) |
+| GET | `/allergens` | pública | lista os 14 alérgenos da UE |
+| POST | `/auth/login` | pública | entra com e-mail e senha e devolve o token de sessão |
+| POST | `/auth/logout` | conta | encerra a sessão |
+| GET | `/auth/me` | conta | mostra quem está logado |
+| POST | `/auth/change-password` | conta | troca a própria senha |
+| POST | `/orders` | balcão | lança um pedido para uma mesa e desconta o estoque |
+| GET | `/orders`, `/orders/{id}` | balcão | lista os pedidos (filtros de estado e mesa), ou mostra um |
+| PATCH | `/orders/{id}/status` | balcão | avança o estado do pedido |
+| POST | `/orders/{id}/pay` | balcão | paga o pedido (pagar duas vezes dá 409) |
+| POST | `/orders/{id}/cancel` | balcão | cancela; depois do preparo, só o administrador |
+| GET | `/tables` | balcão | lista as mesas |
+| POST | `/tables/{number}/calls` | balcão | chama o empregado para uma mesa |
+| GET | `/calls` | balcão | lista as chamadas (pendentes, por padrão) |
+| POST | `/calls/{id}/attend` | balcão | marca uma chamada como atendida |
+| POST | `/device/orders` | tablet | o tablet faz um pedido para a própria mesa |
+| GET | `/device/orders` | tablet | pedidos abertos da própria mesa |
+| GET | `/device/bill` | tablet | valor a pagar da própria mesa |
+| POST | `/device/calls` | tablet | o tablet chama o empregado |
+| POST, GET | `/ingredients` | admin | cadastra e lista ingredientes |
+| GET | `/ingredients/{id}` | admin | mostra um ingrediente com o seu estoque |
+| POST | `/ingredients/{id}/entries` | admin | registra uma entrada de estoque |
+| POST, GET | `/menu-items` | admin | cadastra e lista os itens do cardápio (com `missing_recipe`) |
+| GET | `/menu-items/{id}` | admin | mostra um item com a sua receita |
+| PUT | `/menu-items/{id}/recipe` | admin | define (substitui) a receita de um item |
+| PUT | `/menu-items/{id}/allergens` | admin | define (substitui) os alérgenos de um item |
+| POST | `/menu-items/{id}/production` | admin | produz um lote de um item feito em lote |
+| POST | `/tables` | admin | cadastra uma mesa |
+| POST, DELETE | `/tables/{number}/device-token` | admin | gera (mostrado uma só vez) ou revoga o token do tablet |
+| GET, POST | `/events` | admin | lista todos os eventos e cria um evento |
+| PUT, DELETE | `/events/{id}` | admin | edita ou apaga um evento |
+| GET, POST | `/users` | admin | lista e cria contas |
+| POST | `/users/{id}/deactivate` | admin | desativa uma conta e encerra as sessões dela |
+| POST | `/users/{id}/reset-password` | admin | redefine a senha de outra conta |
 
 Com o servidor ligado, a documentação interativa fica em `http://127.0.0.1:8000/docs`.
 
@@ -58,6 +86,7 @@ Com o servidor ligado, a documentação interativa fica em `http://127.0.0.1:800
 
 - **Python** com **FastAPI** e **Pydantic** (validação)
 - **PostgreSQL**, acessado com **psycopg 3** (sem ORM, com SQL escrito à mão)
+- **pwdlib (Argon2id)** para senhas
 - **pytest** para os testes da API; testes de SQL para o esquema do banco
 - Planejado: **TypeScript** nas telas (tablet, balcão, administrador) e **Playwright** para testes ponta a ponta
 
@@ -71,10 +100,6 @@ Os comandos são para o PowerShell do Windows. Em Linux ou macOS, troque `.venv\
 
 Duas bases separadas: `cafe_dev` para usar o sistema e `cafe_test` só para os testes, ambas com um usuário comum (`cafe_app`), e não com o superusuário.
 
-```powershell
-psql -U postgres
-```
-
 ```sql
 CREATE USER cafe_app;
 \password cafe_app
@@ -83,12 +108,14 @@ CREATE DATABASE cafe_test OWNER cafe_app ENCODING 'UTF8' TEMPLATE template0;
 \q
 ```
 
-Carregue o esquema nas duas, a partir da raiz do repositório:
+Carregue o esquema nas duas, a partir da raiz do repositório (o `schema.sql` já traz tudo; **só em bases novas**):
 
 ```powershell
 psql -U cafe_app -d cafe_dev  -v ON_ERROR_STOP=1 -f database/schema.sql
 psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/schema.sql
 ```
+
+Numa base que **já existia** antes de uma mudança do esquema, aplique em vez disso as migrações numeradas de `database/migrations/`, cada uma **uma única vez**.
 
 ### 2. Backend
 
@@ -102,9 +129,19 @@ Copy-Item .env.example .env
 
 Abra o `.env` e preencha `DB_PASSWORD` com a senha do `cafe_app`. O `.env` guarda segredos e **não vai para o Git**; o `.env.example` é só o molde.
 
+Crie a primeira conta de administrador (a senha é pedida sem aparecer na tela):
+
+```powershell
+python -m app.create_admin voce@exemplo.pt
+```
+
+Ligue o servidor:
+
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
+
+Em `http://127.0.0.1:8000/docs`, faça `POST /auth/login`, copie o **token** da resposta e cole-o no botão **Authorize** para usar as rotas protegidas. Para ligar um tablet, o administrador cadastra a mesa (`POST /tables`) e gera o token dela (`POST /tables/{number}/device-token`); o tablet o envia no cabeçalho `X-Device-Token`.
 
 ### 3. Testes
 
@@ -112,7 +149,7 @@ python -m uvicorn app.main:app --reload
 python -m pytest
 ```
 
-Os testes usam **sempre** a base `cafe_test`, e cada teste roda numa transação que é desfeita no final, então a base não fica suja. Os testes do esquema em SQL (também numa transação com `ROLLBACK`):
+Os testes usam **só a `cafe_test`** e desfazem tudo no final (`ROLLBACK`). Os testes do esquema do banco rodam à parte:
 
 ```powershell
 psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/tests/schema_tests.sql
@@ -123,30 +160,36 @@ psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/tests/schema_tests.
 ```
 cafe-system/
 ├── backend/
-│   ├── app/            # a API: rotas, configuração e conexão com o banco
+│   ├── app/            # a API: rotas, autenticação, configuração e conexão com o banco
 │   ├── tests/          # testes da API (pytest)
 │   ├── requirements.txt
 │   └── .env.example    # molde das variáveis de ambiente
 ├── database/
 │   ├── schema.sql      # esquema completo (tabelas, triggers, views)
+│   ├── migrations/     # alterações numeradas para bases que já existiam
 │   └── tests/          # testes do esquema em SQL
+├── AGENTS.md           # contexto e regras de colaboração para assistentes de IA
 ├── docs/               # documentação e notas de aprendizado (a fazer)
 └── frontend/           # telas em TypeScript (a fazer)
 ```
 
 ## Decisões de projeto
 
-- **O saldo só muda por movimentos.** Cada entrada, produção, venda ou ajuste vira uma linha num histórico que não pode ser editado nem apagado; triggers do banco atualizam o saldo. Correções são novos movimentos de ajuste.
+- **O saldo só muda por movimentos.** Cada entrada, produção, venda ou ajuste vira uma linha num histórico que não pode ser editado nem apagado, com o autor da ação; triggers do banco atualizam o saldo. Correções são novos movimentos de ajuste.
 - **Quantidades e dinheiro em `NUMERIC`/`Decimal`**, nunca em `float`, para não acumular erros de arredondamento. Nos testes, as quantidades são enviadas como texto (`"2500.500"`) para preservar a precisão.
+- **Sessão opaca no servidor, e não JWT.** Cada sessão é uma linha no banco: dá para encerrá-la na hora, desativar uma conta derruba as sessões dela, e o banco nunca guarda o token, só o hash.
+- **Falhas de login precisam ficar gravadas.** A conexão com o banco desfaz tudo quando uma rota levanta uma exceção; por isso as rotas de login e de troca de senha *retornam* a resposta de erro em vez de levantá-la, e testes do "caminho real" (sem troca de conexão) provam que o bloqueio persiste.
+- **Uma regra, uma definição.** "Item sem receita" vive numa view do banco, e o cardápio, o painel e a criação de pedidos leem a mesma view.
 - **Produção em lote numa única transação.** Se qualquer passo falhar, nada fica gravado. O `commit` acontece antes de a resposta ser enviada.
 - **O estoque pode ficar negativo.** O café não deve recusar o registro de algo que já aconteceu; um saldo negativo indica uma contagem errada e aparece no alerta de estoque baixo.
 - **Três modos de estoque:** sem controle (`none`, ex.: copo de vinho), feitos na hora (os ingredientes saem na venda) e feitos em lote (os ingredientes saem na produção, e a venda desconta unidades prontas).
-- **A regra importante vive no banco**, e a API a complementa com mensagens claras (por exemplo, o nome do ingrediente é único sem diferenciar maiúsculas, tanto na API quanto num índice do banco).
+- **Limites sem corrida:** o limite de 5 pedidos aguardando por mesa trava a linha da mesa antes de contar, para dois toques simultâneos não furarem o limite.
+- **A regra importante vive no banco**, e a API a complementa com mensagens claras.
 - **Testes primeiro.** Cada funcionalidade nasce de um teste que falha, e a base de testes é separada e isolada por `ROLLBACK`.
 
 ## Como foi desenvolvido
 
-O projeto foi feito de forma incremental, com testes escritos antes do código e commits pequenos, cada um sobre um assunto. Parte do código foi escrita com o auxílio de assistentes de IA; todo código passou por revisão e foi coberto por testes, e as decisões de projeto acima foram discutidas e entendidas passo a passo.
+O projeto foi feito de forma incremental, com testes escritos antes do código e commits pequenos, cada um sobre um assunto. Parte do código foi escrita com o auxílio de assistentes de IA: cada fatia nasce de uma especificação com testes que servem de contrato, o código é implementado por uma ferramenta de IA, e o diff é revisado antes de qualquer commit. A revisão inclui provar que os testes pegam erros, alterando o código de propósito e conferindo que algum teste falha. As decisões de projeto acima foram discutidas e entendidas passo a passo. O arquivo [`AGENTS.md`](AGENTS.md) descreve esse fluxo e as regras do projeto.
 
 ## Roadmap
 
@@ -157,14 +200,18 @@ O projeto foi feito de forma incremental, com testes escritos antes do código e
 - [x] Pedidos (venda de itens feitos na hora e em lote, pagamento, cancelamento com devolução ou desperdício)
 - [x] Mesas e chamadas ao empregado (uma única chamada pendente por mesa e por tipo)
 - [x] Alérgenos por item e cardápio público
-- [ ] Login e perfis (administrador e equipa); cardápio público separado da área do administrador
+- [x] Login, perfis (administrador e equipa) e matriz de acesso testada
+- [x] Tablet da mesa (token por mesa, pedidos, valor a pagar, chamada) e eventos
+- [x] Bloqueio de login, troca e redefinição de senha, limite de pedidos por mesa
+- [x] Itens sem receita escondidos do cliente e registro de quem fez cada movimento
 - [ ] Controle financeiro (despesas, faturação, margem)
 - [ ] Telas em TypeScript: tablet da mesa, balcão e administrador
+- [ ] Preparar a publicação na nuvem (UE): HTTPS, CORS, backup, `/docs` desligado, segredos fora do código
 - [ ] Testes ponta a ponta, dados fictícios com análises e publicação
 
 ## Avisos
 
-- **Ainda não há autenticação:** as rotas estão abertas, então o sistema não deve ser exposto à internet nesta fase.
+- **Não exponha o servidor à internet ainda.** A autenticação e o controle de acesso estão prontos, mas faltam HTTPS, CORS e backup, que são o passo de publicação do roadmap.
 - Este sistema controla pedidos, estoque e gestão. **Não substitui** um programa de faturação certificado, e o tratamento de IVA deve ser combinado com um contabilista.
 
 ## Autor
