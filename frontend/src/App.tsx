@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import estilos from './App.module.css'
+import Cabecalho from './componentes/Cabecalho'
 
 const API_URL = 'http://localhost:8000'
 
@@ -21,10 +23,13 @@ function App() {
   }, [])
 
   return (
-    <main>
-      <h1>Cantinho Gourmet da Silvana</h1>
-      <p>API: {estado}</p>
-    </main>
+    <>
+      <Cabecalho />
+      <main className={estilos.conteudo}>
+        <h1 className={estilos.titulo}>Menu</h1>
+        <p className={estilos.estado}>API: {estado}</p>
+      </main>
+    </>
   )
 }
 

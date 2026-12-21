@@ -1,0 +1,50 @@
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 0 32px;
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.logotipo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.disco {
+  fill: var(--cor-chocolate);
+}
+
+.anel {
+  fill: none;
+  stroke: var(--cor-dourado);
+  stroke-width: 1.2;
+}
+
+.letra {
+  fill: var(--cor-creme);
+  font-family: var(--fonte-titulo);
+  font-size: 56px;
+}
+
+.ponto {
+  fill: var(--cor-dourado);
+}
+
+.nome {
+  font-family: var(--fonte-titulo);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.lema {
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}

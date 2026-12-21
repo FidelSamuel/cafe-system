@@ -1,0 +1,12 @@
+.conteudo {
+  padding: 28px 32px;
+}
+
+.titulo {
+  font-size: 52px;
+}
+
+.estado {
+  margin-top: 12px;
+  color: var(--cor-texto-suave);
+}
