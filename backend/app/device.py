@@ -1,4 +1,5 @@
 from typing import Annotated, TypeAlias
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -119,3 +120,22 @@ def list_device_orders(conn: DbConn, mesa: DeviceTable):
 @router.post("/device/calls", status_code=201, response_model=WaiterCallOut)
 def create_device_call(corpo: WaiterCallIn, conn: DbConn, mesa: DeviceTable):
     return create_call(mesa, corpo, conn)
+
+
+class BillOut(BaseModel):
+    table_number: int
+    total_due: Decimal
+    open_orders: int
+
+
+@router.get("/device/bill", response_model=BillOut)
+def device_bill(conn: DbConn, mesa: DeviceTable):
+    row = conn.execute(
+        "SELECT count(*), COALESCE(SUM(t.total), 0)::NUMERIC(10,2) "
+        "FROM customer_order o "
+        "JOIN v_order_total t ON t.order_id = o.id "
+        "WHERE o.table_number = %s "
+        "AND o.status NOT IN ('paid', 'cancelled')",
+        (mesa,),
+    ).fetchone()
+    return BillOut(table_number=mesa, total_due=row[1], open_orders=row[0])

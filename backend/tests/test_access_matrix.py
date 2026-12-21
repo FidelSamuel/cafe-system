@@ -19,6 +19,7 @@ ACESSO = {
     ("GET", "/public/menu"): "public",
     ("GET", "/allergens"): "public",
     ("POST", "/auth/login"): "public",
+    ("GET", "/public/events"): "public",
     ("POST", "/auth/logout"): "auth",
     ("GET", "/auth/me"): "auth",
     # balcão
@@ -46,11 +47,16 @@ ACESSO = {
     ("POST", "/tables"): "admin",
     ("GET", "/users"): "admin",
     ("POST", "/users"): "admin",
+    ("GET", "/events"): "admin",
+    ("POST", "/events"): "admin",
+    ("PUT", "/events/{event_id}"): "admin",
+    ("DELETE", "/events/{event_id}"): "admin",
     ("POST", "/tables/{number}/device-token"): "admin",
     ("DELETE", "/tables/{number}/device-token"): "admin",
     # tablet da mesa
     ("POST", "/device/orders"): "device",
     ("GET", "/device/orders"): "device",
+    ("GET", "/device/bill"): "device",
     ("POST", "/device/calls"): "device",
     ("POST", "/users/{user_id}/deactivate"): "admin",
 }

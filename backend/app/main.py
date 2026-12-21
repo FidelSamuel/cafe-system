@@ -14,6 +14,7 @@ from app.public_menu import router as public_menu_router
 from app.auth import router as auth_router
 from app.users import router as users_router
 from app.device import router as device_router
+from app.events import router as events_router
 
 
 app = FastAPI(title="Cafe System API")
@@ -29,6 +30,7 @@ app.include_router(public_menu_router)
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(device_router)
+app.include_router(events_router)
 
 @app.get("/")
 def raiz():
