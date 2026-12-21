@@ -1,6 +1,8 @@
 import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import get_cors_origins
 from app.db import get_connection
 from app.ingredients import router as ingredients_router
 from app.production import router as production_router
@@ -20,6 +22,13 @@ from app.finance import router as finance_router
 
 
 app = FastAPI(title="Cafe System API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Device-Token"],
+    expose_headers=["Retry-After"],
+)
 app.include_router(ingredients_router)
 app.include_router(stock_router)
 app.include_router(production_router)

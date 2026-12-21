@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 # Todos os testes usam a base de testes, nunca a cafe_dev.
 os.environ["DB_NAME"] = "cafe_test"
+# O teste de CORS não pode depender do .env de cada computador.
+os.environ["CORS_ORIGINS"] = "http://localhost:5173,http://127.0.0.1:5173"
 
 from app.auth import CurrentUser, get_current_user  # noqa: E402
 from app.db import get_connection, get_db  # noqa: E402
