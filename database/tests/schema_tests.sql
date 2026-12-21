@@ -232,4 +232,11 @@ SELECT pg_temp.expect_error($q$
     SELECT id, 'hash-2', now() - interval '1 hour' FROM app_user WHERE email = 'dono@cafe.pt' $q$);
 DO $$ BEGIN RAISE NOTICE 'OK T16: e-mail único (maiúsculas) e sessões com hash único'; END $$;
 
+-- ---------------- T17: tentativas de login (e-mail único, minúsculas, sem contagem negativa) ----------------
+INSERT INTO login_attempt (email, failures) VALUES ('ana@cafe.pt', 1);
+SELECT pg_temp.expect_error($q$ INSERT INTO login_attempt (email, failures) VALUES ('ana@cafe.pt', 2) $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO login_attempt (email, failures) VALUES ('ANA2@cafe.pt', 1) $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO login_attempt (email, failures) VALUES ('rui@cafe.pt', -1) $q$);
+DO $$ BEGIN RAISE NOTICE 'OK T17: login_attempt (e-mail único em minúsculas, falhas >= 0)'; END $$;
+
 ROLLBACK;

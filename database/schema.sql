@@ -72,6 +72,17 @@ CREATE TABLE auth_session (
     CHECK (expires_at > created_at)
 );
 CREATE INDEX auth_session_user_idx ON auth_session (user_id);
+CREATE INDEX auth_session_expires_idx ON auth_session (expires_at);
+
+-- Tentativas de login falhadas, POR E-MAIL (exista a conta ou não), para bloquear
+-- quem tenta adivinhar senhas sem revelar quais e-mails existem.
+CREATE TABLE login_attempt (
+    email           TEXT PRIMARY KEY CHECK (email = lower(email)),
+    failures        INTEGER NOT NULL DEFAULT 0 CHECK (failures >= 0),
+    locked_until    TIMESTAMPTZ,
+    last_failed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX login_attempt_last_failed_idx ON login_attempt (last_failed_at);
 
 -- ---------------------------------------------------------------
 -- Cardápio
