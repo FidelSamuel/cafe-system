@@ -390,7 +390,8 @@ CREATE TABLE expense (
     category     TEXT NOT NULL DEFAULT 'outro'
                  CHECK (category IN ('compras','pessoal','renda','servicos','outro')),
     expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    note         TEXT
+    note         TEXT,
+    created_by   INTEGER REFERENCES app_user(id)   -- quem registou a despesa
 );
 
 -- ---------------------------------------------------------------

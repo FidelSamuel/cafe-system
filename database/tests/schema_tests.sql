@@ -269,4 +269,18 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T18: visão menu_item_recipe_status (sem receita só se controla estoque)';
 END $$;
 
+-- ---------------- T19: despesa (valor >= 0, categoria válida, quem registou) ----------------
+INSERT INTO expense (description, amount, category, created_by)
+SELECT 'Leite', 12.30, 'compras', id FROM app_user WHERE email = 'dono@cafe.pt';
+INSERT INTO expense (description, amount) VALUES ('Sem autor', 5);   -- created_by é opcional
+SELECT pg_temp.expect_error($q$ INSERT INTO expense (description, amount) VALUES ('Negativa', -1) $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO expense (description, amount, category) VALUES ('X', 1, 'luxo') $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO expense (description, amount, created_by) VALUES ('X', 1, 999999) $q$);
+DO $$ BEGIN
+    IF (SELECT count(*) FROM expense WHERE created_by IS NOT NULL) <> 1 THEN
+        RAISE EXCEPTION 'T19 falhou: só a despesa com autor deveria ter created_by';
+    END IF;
+    RAISE NOTICE 'OK T19: expense (valor, categoria e autor)';
+END $$;
+
 ROLLBACK;
