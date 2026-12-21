@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { buscarCardapio, type ItemCardapio } from './api'
 import estilos from './App.module.css'
 import Cabecalho from './componentes/Cabecalho'
-import CartaoItem from './componentes/CartaoItem'
+import Menu from './componentes/Menu'
 
 type Estado =
   | { fase: 'a carregar' }
@@ -26,11 +26,13 @@ function App() {
     carregar()
   }, [])
 
+  const temItens = estado.fase === 'pronto' && estado.itens.length > 0
+
   return (
     <>
       <Cabecalho />
       <main className={estilos.conteudo}>
-        <h1 className={estilos.titulo}>Menu</h1>
+        {!temItens && <h1>Menu</h1>}
 
         {estado.fase === 'a carregar' && (
           <p className={estilos.aviso}>A carregar o menu…</p>
@@ -46,13 +48,7 @@ function App() {
           <p className={estilos.aviso}>O menu está vazio de momento.</p>
         )}
 
-        {estado.fase === 'pronto' && estado.itens.length > 0 && (
-          <ul className={estilos.grelha}>
-            {estado.itens.map((item) => (
-              <CartaoItem key={item.id} item={item} />
-            ))}
-          </ul>
-        )}
+        {temItens && <Menu itens={estado.itens} />}
       </main>
     </>
   )

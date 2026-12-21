@@ -1,0 +1,29 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.botao {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 24px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.botao[aria-pressed='true'] {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: var(--cor-creme);
+}
+
+.botao:focus-visible {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
+}

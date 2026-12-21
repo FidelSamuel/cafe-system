@@ -1,0 +1,72 @@
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.busca {
+  width: 320px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 24px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 16px;
+}
+
+.busca::placeholder {
+  color: var(--cor-texto-suave);
+  opacity: 1;
+}
+
+.busca:focus-visible,
+.limpar:focus-visible {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
+}
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 32px;
+  color: var(--cor-texto-suave);
+}
+
+.limpar {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--cor-destaque);
+  color: var(--cor-creme);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grelha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .grelha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .grelha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

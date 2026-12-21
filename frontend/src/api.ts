@@ -7,6 +7,14 @@ export type Alergenio = {
   name_es: string
 }
 
+export type Categoria = {
+  id: number
+  name_pt: string
+  name_en: string | null
+  name_es: string | null
+  sort_order: number
+}
+
 export type ItemCardapio = {
   id: number
   name_pt: string
@@ -17,6 +25,7 @@ export type ItemCardapio = {
   description_es: string | null
   price: string
   image_url: string | null
+  category: Categoria | null
   allergens: Alergenio[]
 }
 

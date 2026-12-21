@@ -35,6 +35,10 @@ h3 {
   line-height: 1.05;
 }
 
+h1 {
+  font-size: 52px;
+}
+
 p {
   margin: 0;
 }

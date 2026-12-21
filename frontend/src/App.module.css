@@ -2,33 +2,7 @@
   padding: 28px 32px;
 }
 
-.titulo {
-  font-size: 52px;
-}
-
 .aviso {
   margin-top: 12px;
   color: var(--cor-texto-suave);
-}
-
-.grelha {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (max-width: 900px) {
-  .grelha {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-}
-
-@media (max-width: 560px) {
-  .grelha {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
