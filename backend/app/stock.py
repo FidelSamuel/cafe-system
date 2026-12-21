@@ -1,12 +1,13 @@
 from decimal import Decimal
-from app.auth import require_admin
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.auth import AdminUser, require_admin
 from app.db import DbConn
 
 router = APIRouter(dependencies=[Depends(require_admin)])
+
 
 class StockEntryIn(BaseModel):
     quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
@@ -26,16 +27,21 @@ class StockEntryOut(BaseModel):
     status_code=201,
     response_model=StockEntryOut,
 )
-def create_stock_entry(ingredient_id: int, entry: StockEntryIn, conn: DbConn):
+def create_stock_entry(
+    ingredient_id: int, entry: StockEntryIn, conn: DbConn, admin: AdminUser
+):
     existe = conn.execute(
         "SELECT 1 FROM ingredient WHERE id = %s", (ingredient_id,)
     ).fetchone()
     if existe is None:
         raise HTTPException(status_code=404, detail="Ingrediente não encontrado")
     row = conn.execute(
-        "INSERT INTO stock_movement (ingredient_id, type, quantity, unit_cost, note) "
-        "VALUES (%s, 'entrada', %s, %s, %s) "
+        "INSERT INTO stock_movement "
+        "(ingredient_id, type, quantity, unit_cost, note, created_by) "
+        "VALUES (%s, 'entrada', %s, %s, %s, %s) "
         "RETURNING id, ingredient_id, quantity, unit_cost",
-        (ingredient_id, entry.quantity, entry.unit_cost, entry.note),
+        (ingredient_id, entry.quantity, entry.unit_cost, entry.note, admin.id),
     ).fetchone()
-    return StockEntryOut(id=row[0], ingredient_id=row[1], quantity=row[2], unit_cost=row[3])
+    return StockEntryOut(
+        id=row[0], ingredient_id=row[1], quantity=row[2], unit_cost=row[3]
+    )

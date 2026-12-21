@@ -7,7 +7,7 @@ CHAVES_PUBLICAS = {
 }
 
 
-def criar_item(conn, nome="Biscoito", preco="1.50", modo="batch", disponivel=True, ativo=True, **extras):
+def criar_item(conn, nome="Biscoito", preco="1.50", modo="none", disponivel=True, ativo=True, **extras):
     colunas = ["name_pt", "price", "stock_mode", "available", "active"]
     valores = [nome, preco, modo, disponivel, ativo]
     for coluna, valor in extras.items():
@@ -111,7 +111,14 @@ def test_cardapio_publico_em_ordem_alfabetica(api, conn):
 
 
 def test_cardapio_publico_nao_expoe_dados_internos(api, conn):
-    criar_item(conn, "Cafe", "1.20", "on_demand")
+    cafe = criar_item(conn, "Cafe", "1.20", "on_demand")
+    cafe_em_grao = conn.execute(
+        "INSERT INTO ingredient (name, unit) VALUES ('Cafe em grao', 'g') RETURNING id"
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO recipe_item (menu_item_id, ingredient_id, quantity) VALUES (%s, %s, 9)",
+        (cafe, cafe_em_grao),
+    )
     item = api.get("/public/menu").json()[0]
     assert set(item.keys()) == CHAVES_PUBLICAS
     for proibido in ("stock_mode", "stock_quantity", "recipe", "active", "available", "cost_per_unit"):

@@ -25,9 +25,12 @@ class PublicItemOut(BaseModel):
 @router.get("/public/menu", response_model=list[PublicItemOut])
 def public_menu(conn: DbConn):
     itens = conn.execute(
-        "SELECT id, name_pt, name_en, name_es, description_pt, description_en, "
-        "description_es, price, image_url FROM menu_item "
-        "WHERE active AND available ORDER BY name_pt, id"
+        "SELECT m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
+        "m.description_en, m.description_es, m.price, m.image_url "
+        "FROM menu_item m "
+        "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
+        "WHERE m.active AND m.available AND NOT s.missing_recipe "
+        "ORDER BY m.name_pt, m.id"
     ).fetchall()
     ids = [r[0] for r in itens]
     por_item: dict[int, list[AllergenOut]] = {i: [] for i in ids}

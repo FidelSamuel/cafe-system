@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import require_admin
 from app.db import DbConn
-from app.orders import OrderIn, OrderItemIn, OrderOut, create_order, get_order
+from app.orders import OrderIn, OrderItemIn, OrderOut, criar_pedido, get_order
 from app.security import hash_token, new_token
 from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call
 
@@ -121,7 +121,7 @@ def create_device_order(corpo: DeviceOrderIn, conn: DbConn, mesa: DeviceTable):
         ],
     )
     try:
-        return create_order(pedido, conn)
+        return criar_pedido(pedido, conn)
     except HTTPException as erro:
         if erro.status_code == 409:
             raise HTTPException(

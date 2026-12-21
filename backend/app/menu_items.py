@@ -1,11 +1,11 @@
 from decimal import Decimal
 from typing import Annotated, Literal
-from app.auth import require_admin
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.auth import require_admin
 from app.db import DbConn
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -52,6 +52,7 @@ class MenuItemSummary(BaseModel):
     stock_quantity: int
     available: bool = True
     active: bool = True
+    missing_recipe: bool = False
 
 
 class MenuItemOut(MenuItemSummary):
@@ -71,8 +72,8 @@ def _buscar_receita(conn, menu_item_id: int) -> list[RecipeLineOut]:
     ]
 
 
-def _montar_item(row, recipe: list[RecipeLineOut]) -> MenuItemOut:
-    return MenuItemOut(
+def _montar_resumo(row) -> MenuItemSummary:
+    return MenuItemSummary(
         id=row[0],
         name_pt=row[1],
         name_en=row[2],
@@ -86,26 +87,40 @@ def _montar_item(row, recipe: list[RecipeLineOut]) -> MenuItemOut:
         stock_quantity=row[10],
         available=row[11],
         active=row[12],
-        recipe=recipe,
+        missing_recipe=row[13],
     )
 
 
+def _montar_item(row, recipe: list[RecipeLineOut]) -> MenuItemOut:
+    return MenuItemOut(**_montar_resumo(row).model_dump(), recipe=recipe)
+
+
 _COLUNAS = (
-    "id, name_pt, name_en, name_es, description_pt, description_en, "
-    "description_es, category_id, price, stock_mode, stock_quantity, "
-    "available, active"
+    "m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
+    "m.description_en, m.description_es, m.category_id, m.price, "
+    "m.stock_mode, m.stock_quantity, m.available, m.active, "
+    "s.missing_recipe"
 )
+
+
+def _buscar_linha(conn, menu_item_id: int):
+    return conn.execute(
+        f"SELECT {_COLUNAS} FROM menu_item m "
+        "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
+        "WHERE m.id = %s AND m.active",
+        (menu_item_id,),
+    ).fetchone()
 
 
 @router.post("/menu-items", status_code=201, response_model=MenuItemOut)
 def create_menu_item(item: MenuItemIn, conn: DbConn):
     try:
-        row = conn.execute(
-            f"INSERT INTO menu_item "
-            f"(name_pt, name_en, name_es, description_pt, description_en, "
-            f"description_es, category_id, price, stock_mode) "
-            f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
-            f"RETURNING {_COLUNAS}",
+        novo_id = conn.execute(
+            "INSERT INTO menu_item "
+            "(name_pt, name_en, name_es, description_pt, description_en, "
+            "description_es, category_id, price, stock_mode) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "RETURNING id",
             (
                 item.name_pt,
                 item.name_en,
@@ -117,25 +132,25 @@ def create_menu_item(item: MenuItemIn, conn: DbConn):
                 item.price,
                 item.stock_mode,
             ),
-        ).fetchone()
+        ).fetchone()[0]
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=422, detail="Categoria inexistente")
-    return _montar_item(row, [])
+    return _montar_item(_buscar_linha(conn, novo_id), [])
 
 
 @router.get("/menu-items", response_model=list[MenuItemSummary])
 def list_menu_items(conn: DbConn):
     rows = conn.execute(
-        f"SELECT {_COLUNAS} FROM menu_item WHERE active ORDER BY name_pt"
+        f"SELECT {_COLUNAS} FROM menu_item m "
+        "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
+        "WHERE m.active ORDER BY m.name_pt"
     ).fetchall()
-    return [_montar_item(r, []) for r in rows]
+    return [_montar_resumo(r) for r in rows]
 
 
 @router.get("/menu-items/{menu_item_id}", response_model=MenuItemOut)
 def get_menu_item(menu_item_id: int, conn: DbConn):
-    row = conn.execute(
-        f"SELECT {_COLUNAS} FROM menu_item WHERE id = %s AND active", (menu_item_id,)
-    ).fetchone()
+    row = _buscar_linha(conn, menu_item_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
     return _montar_item(row, _buscar_receita(conn, menu_item_id))
@@ -144,7 +159,8 @@ def get_menu_item(menu_item_id: int, conn: DbConn):
 @router.put("/menu-items/{menu_item_id}/recipe", response_model=MenuItemOut)
 def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
     item = conn.execute(
-        "SELECT stock_mode FROM menu_item WHERE id = %s AND active", (menu_item_id,)
+        "SELECT stock_mode FROM menu_item WHERE id = %s AND active",
+        (menu_item_id,),
     ).fetchone()
     if item is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
@@ -179,7 +195,5 @@ def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
             (menu_item_id, linha.ingredient_id, linha.quantity),
         )
 
-    row = conn.execute(
-        f"SELECT {_COLUNAS} FROM menu_item WHERE id = %s", (menu_item_id,)
-    ).fetchone()
+    row = _buscar_linha(conn, menu_item_id)
     return _montar_item(row, _buscar_receita(conn, menu_item_id))

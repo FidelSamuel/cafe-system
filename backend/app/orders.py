@@ -100,7 +100,13 @@ def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
     )
 
 
-def _descontar_estoque(conn, order_id: int, order_number: str, itens: list[dict]) -> None:
+def _descontar_estoque(
+    conn,
+    order_id: int,
+    order_number: str,
+    itens: list[dict],
+    criado_por: int | None = None,
+) -> None:
     """Desconta conforme o stock_mode.
 
     Ordem fixa: primeiro as unidades prontas (itens em ordem crescente de id) e depois
@@ -113,9 +119,9 @@ def _descontar_estoque(conn, order_id: int, order_number: str, itens: list[dict]
         if item["stock_mode"] == "batch":
             conn.execute(
                 "INSERT INTO item_stock_movement "
-                "(menu_item_id, type, quantity, order_id, note) "
-                "VALUES (%s, 'venda', %s, %s, %s)",
-                (item["menu_item_id"], -item["quantity"], order_id, nota),
+                "(menu_item_id, type, quantity, order_id, note, created_by) "
+                "VALUES (%s, 'venda', %s, %s, %s, %s)",
+                (item["menu_item_id"], -item["quantity"], order_id, nota, criado_por),
             )
         elif item["stock_mode"] == "on_demand":
             for ingredient_id, por_unidade in item["receita"]:
@@ -125,14 +131,13 @@ def _descontar_estoque(conn, order_id: int, order_number: str, itens: list[dict]
     for ingredient_id, menu_item_id, quantidade in sorted(saidas_de_ingredientes):
         conn.execute(
             "INSERT INTO stock_movement "
-            "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
-            "VALUES (%s, 'venda', %s, %s, %s, %s)",
-            (ingredient_id, quantidade, menu_item_id, order_id, nota),
+            "(ingredient_id, type, quantity, menu_item_id, order_id, note, created_by) "
+            "VALUES (%s, 'venda', %s, %s, %s, %s, %s)",
+            (ingredient_id, quantidade, menu_item_id, order_id, nota, criado_por),
         )
 
 
-@router.post("/orders", status_code=201, response_model=OrderOut)
-def create_order(pedido: OrderIn, conn: DbConn):
+def criar_pedido(pedido: OrderIn, conn, criado_por: int | None = None):
     mesa = conn.execute(
         "SELECT 1 FROM cafe_table WHERE number = %s AND active",
         (pedido.table_number,),
@@ -163,7 +168,17 @@ def create_order(pedido: OrderIn, conn: DbConn):
             "WHERE r.menu_item_id = %s ORDER BY r.ingredient_id",
             (item_in.menu_item_id,),
         ).fetchall()
-        if row[3] == "on_demand" and not receita:
+        falta_receita = conn.execute(
+            "SELECT missing_recipe FROM menu_item_recipe_status "
+            "WHERE menu_item_id = %s",
+            (item_in.menu_item_id,),
+        ).fetchone()[0]
+        if falta_receita:
+            if row[3] == "batch":
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"O item {row[1]} é produzido em lote e não tem receita",
+                )
             raise HTTPException(
                 status_code=409,
                 detail=f"O item {row[1]} é feito na hora e não tem receita",
@@ -220,8 +235,13 @@ def create_order(pedido: OrderIn, conn: DbConn):
             ),
         )
 
-    _descontar_estoque(conn, pedido_id, numero, itens)
+    _descontar_estoque(conn, pedido_id, numero, itens, criado_por)
     return _buscar_pedido(conn, pedido_id)
+
+
+@router.post("/orders", status_code=201, response_model=OrderOut)
+def create_order(pedido: OrderIn, conn: DbConn, user: StaffUser):
+    return criar_pedido(pedido, conn, user.id)
 
 
 @router.get("/orders", response_model=list[OrderOut])
@@ -328,25 +348,27 @@ def cancel_order(order_id: int, conn: DbConn, user: StaffUser):
         for menu_item_id, quantidade in saidas_itens:
             conn.execute(
                 "INSERT INTO item_stock_movement "
-                "(menu_item_id, type, quantity, order_id, note) "
-                "VALUES (%s, 'ajuste', %s, %s, %s)",
+                "(menu_item_id, type, quantity, order_id, note, created_by) "
+                "VALUES (%s, 'ajuste', %s, %s, %s, %s)",
                 (
                     menu_item_id,
                     -quantidade,
                     order_id,
                     f"Cancelamento do pedido {numero}",
+                    user.id,
                 ),
             )
             if depois_do_preparo:
                 conn.execute(
                     "INSERT INTO item_stock_movement "
-                    "(menu_item_id, type, quantity, order_id, note) "
-                    "VALUES (%s, 'desperdicio', %s, %s, %s)",
+                    "(menu_item_id, type, quantity, order_id, note, created_by) "
+                    "VALUES (%s, 'desperdicio', %s, %s, %s, %s)",
                     (
                         menu_item_id,
                         quantidade,
                         order_id,
                         f"Desperdício do cancelamento do pedido {numero}",
+                        user.id,
                     ),
                 )
         saidas = conn.execute(
@@ -357,27 +379,29 @@ def cancel_order(order_id: int, conn: DbConn, user: StaffUser):
         for ingredient_id, quantidade, menu_item_id in saidas:
             conn.execute(
                 "INSERT INTO stock_movement "
-                "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
-                "VALUES (%s, 'ajuste', %s, %s, %s, %s)",
+                "(ingredient_id, type, quantity, menu_item_id, order_id, note, created_by) "
+                "VALUES (%s, 'ajuste', %s, %s, %s, %s, %s)",
                 (
                     ingredient_id,
                     -quantidade,
                     menu_item_id,
                     order_id,
                     f"Cancelamento do pedido {numero}",
+                    user.id,
                 ),
             )
             if depois_do_preparo:
                 conn.execute(
                     "INSERT INTO stock_movement "
-                    "(ingredient_id, type, quantity, menu_item_id, order_id, note) "
-                    "VALUES (%s, 'desperdicio', %s, %s, %s, %s)",
+                    "(ingredient_id, type, quantity, menu_item_id, order_id, note, created_by) "
+                    "VALUES (%s, 'desperdicio', %s, %s, %s, %s, %s)",
                     (
                         ingredient_id,
                         quantidade,
                         menu_item_id,
                         order_id,
                         f"Desperdício do cancelamento do pedido {numero}",
+                        user.id,
                     ),
                 )
 

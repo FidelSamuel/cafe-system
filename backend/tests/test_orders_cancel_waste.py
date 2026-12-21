@@ -148,7 +148,8 @@ def test_desperdicio_guarda_a_ligacao_com_o_pedido_e_o_item(api, conn):
 
 def test_desperdicio_de_item_em_lote_nao_devolve_as_unidades(api, conn):
     criar_mesa(conn)
-    biscoito = criar_item(conn, "Biscoito", "batch", unidades_prontas=20)
+    manteiga = criar_ingrediente(conn, "Manteiga")
+    biscoito = criar_item(conn, "Biscoito", "batch", receita=[(manteiga, 5)], unidades_prontas=20)
     pedido = fazer_pedido(api, [{"menu_item_id": biscoito, "quantity": 3}])
     assert unidades(conn, biscoito) == 17
     avancar(api, pedido, "preparing")
@@ -164,7 +165,8 @@ def test_pedido_misto_cancelado_depois_do_preparo(api, conn):
     criar_mesa(conn)
     farinha = criar_ingrediente(conn, "Farinha", 1000)
     galao = criar_item(conn, "Galao", "on_demand", receita=[(farinha, 10)])
-    biscoito = criar_item(conn, "Biscoito", "batch", unidades_prontas=20)
+    manteiga = criar_ingrediente(conn, "Manteiga")
+    biscoito = criar_item(conn, "Biscoito", "batch", receita=[(manteiga, 5)], unidades_prontas=20)
     vinho = criar_item(conn, "Vinho", "none")
     pedido = fazer_pedido(
         api,
