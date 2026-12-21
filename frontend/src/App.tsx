@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { buscarCardapio, type ItemCardapio } from './api'
 import estilos from './App.module.css'
 import Cabecalho from './componentes/Cabecalho'
-import { formatarPreco } from './formatar'
+import CartaoItem from './componentes/CartaoItem'
 
 type Estado =
   | { fase: 'a carregar' }
@@ -47,12 +47,9 @@ function App() {
         )}
 
         {estado.fase === 'pronto' && estado.itens.length > 0 && (
-          <ul className={estilos.lista}>
+          <ul className={estilos.grelha}>
             {estado.itens.map((item) => (
-              <li key={item.id} className={estilos.linha}>
-                <span>{item.name_pt}</span>
-                <span>{formatarPreco(item.price)}</span>
-              </li>
+              <CartaoItem key={item.id} item={item} />
             ))}
           </ul>
         )}

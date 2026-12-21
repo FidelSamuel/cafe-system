@@ -1,0 +1,39 @@
+import { useState } from 'react'
+import type { ItemCardapio } from '../api'
+import { formatarPreco } from '../formatar'
+import estilos from './CartaoItem.module.css'
+
+type Props = {
+  item: ItemCardapio
+}
+
+function CartaoItem({ item }: Props) {
+  const [fotoFalhou, setFotoFalhou] = useState(false)
+  const temFoto = item.image_url !== null && !fotoFalhou
+
+  return (
+    <li className={estilos.cartao}>
+      <div className={estilos.moldura}>
+        {temFoto ? (
+          <img
+            className={estilos.foto}
+            src={item.image_url ?? undefined}
+            alt=""
+            loading="lazy"
+            onError={() => setFotoFalhou(true)}
+          />
+        ) : (
+          <span className={estilos.inicial} aria-hidden="true">
+            {item.name_pt.charAt(0)}
+          </span>
+        )}
+      </div>
+      <div className={estilos.texto}>
+        <h2 className={estilos.nome}>{item.name_pt}</h2>
+        <p className={estilos.preco}>{formatarPreco(item.price)}</p>
+      </div>
+    </li>
+  )
+}
+
+export default CartaoItem
