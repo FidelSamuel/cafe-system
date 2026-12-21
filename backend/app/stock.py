@@ -42,6 +42,11 @@ def create_stock_entry(
         "RETURNING id, ingredient_id, quantity, unit_cost",
         (ingredient_id, entry.quantity, entry.unit_cost, entry.note, admin.id),
     ).fetchone()
+    if entry.unit_cost is not None:
+        conn.execute(
+            "UPDATE ingredient SET cost_per_unit = %s WHERE id = %s",
+            (entry.unit_cost, ingredient_id),
+        )
     return StockEntryOut(
         id=row[0], ingredient_id=row[1], quantity=row[2], unit_cost=row[3]
     )

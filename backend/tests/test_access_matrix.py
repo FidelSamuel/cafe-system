@@ -61,6 +61,15 @@ ACESSO = {
     ("POST", "/device/calls"): "device",
     ("POST", "/users/{user_id}/deactivate"): "admin",
     ("POST", "/users/{user_id}/reset-password"): "admin",
+    # finanças (decisão do dono: só o administrador)
+    ("POST", "/expenses"): "admin",
+    ("GET", "/expenses"): "admin",
+    ("GET", "/expenses/{expense_id}"): "admin",
+    ("PUT", "/expenses/{expense_id}"): "admin",
+    ("DELETE", "/expenses/{expense_id}"): "admin",
+    ("GET", "/finance/daily-revenue"): "admin",
+    ("GET", "/finance/margins"): "admin",
+    ("GET", "/finance/summary"): "admin",
 }
 
 
