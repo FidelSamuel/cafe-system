@@ -283,4 +283,23 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T19: expense (valor, categoria e autor)';
 END $$;
 
+-- ---------------- T20: código do envio (sem pedidos em dobro) ----------------
+INSERT INTO cafe_table (number) VALUES (9001), (9002);
+INSERT INTO customer_order (order_number, table_number, client_key) VALUES
+    ('T20-A', 9001, '11111111-1111-4111-8111-111111111111'),
+    ('T20-B', 9001, '22222222-2222-4222-8222-222222222222'),
+    ('T20-C', 9002, '11111111-1111-4111-8111-111111111111');  -- outra mesa: pode
+INSERT INTO customer_order (order_number, table_number) VALUES
+    ('T20-D', 9001), ('T20-E', 9001);                         -- sem código: pode repetir
+SELECT pg_temp.expect_error($q$ INSERT INTO customer_order (order_number, table_number, client_key)
+    VALUES ('T20-F', 9001, '11111111-1111-4111-8111-111111111111') $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO customer_order (order_number, table_number, client_key)
+    VALUES ('T20-G', 9001, 'nao-e-uuid') $q$);
+DO $$ BEGIN
+    IF (SELECT count(*) FROM customer_order WHERE order_number LIKE 'T20-%') <> 5 THEN
+        RAISE EXCEPTION 'T20 falhou: deveriam existir exatamente cinco pedidos';
+    END IF;
+    RAISE NOTICE 'OK T20: client_key (único por mesa, opcional)';
+END $$;
+
 ROLLBACK;

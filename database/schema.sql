@@ -211,10 +211,15 @@ CREATE TABLE customer_order (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     paid_at        TIMESTAMPTZ,
+    client_key     UUID,                            -- código do envio do tablet (evita pedidos em dobro)
     CONSTRAINT paid_needs_method_and_date
         CHECK ((status = 'paid') = (paid_at IS NOT NULL)
                AND (status <> 'paid' OR payment_method IS NOT NULL))
 );
+
+-- O mesmo código não pode criar dois pedidos na mesma mesa.
+CREATE UNIQUE INDEX customer_order_client_key
+    ON customer_order (table_number, client_key) WHERE client_key IS NOT NULL;
 
 CREATE TRIGGER trg_order_updated BEFORE UPDATE ON customer_order
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
