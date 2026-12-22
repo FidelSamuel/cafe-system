@@ -29,10 +29,31 @@ export type ItemCardapio = {
   allergens: Alergenio[]
 }
 
-export async function buscarCardapio(): Promise<ItemCardapio[]> {
-  const resposta = await fetch(`${API_URL}/public/menu`)
+export type Evento = {
+  id: number
+  title_pt: string
+  title_en: string | null
+  title_es: string | null
+  description_pt: string | null
+  description_en: string | null
+  description_es: string | null
+  event_date: string
+  event_time: string | null
+  image_url: string | null
+}
+
+async function buscar<T>(caminho: string): Promise<T> {
+  const resposta = await fetch(`${API_URL}${caminho}`)
   if (!resposta.ok) {
     throw new Error(`A API respondeu ${resposta.status}`)
   }
   return resposta.json()
+}
+
+export function buscarCardapio(): Promise<ItemCardapio[]> {
+  return buscar('/public/menu')
+}
+
+export function buscarEventos(): Promise<Evento[]> {
+  return buscar('/public/events?range=month')
 }

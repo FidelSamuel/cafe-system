@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { buscarCardapio, type ItemCardapio } from './api'
 import estilos from './App.module.css'
 import Cabecalho from './componentes/Cabecalho'
+import Eventos from './componentes/Eventos'
 import Menu from './componentes/Menu'
 
 type Estado =
@@ -32,6 +33,7 @@ function App() {
     <>
       <Cabecalho />
       <main className={estilos.conteudo}>
+                <Eventos />
         {!temItens && <h1>Menu</h1>}
 
         {estado.fase === 'a carregar' && (
