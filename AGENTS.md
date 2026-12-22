@@ -26,13 +26,13 @@ Sistema de pedidos por tablet e de gestão (estoque e financeiro) para o **café
 - **Tela fixa no balcão** para a equipa (*staff*): pedidos e chamadas ao empregado (atualização por *polling*; o som exige um clique inicial, então terá um botão "Ativar alertas").
 - **Painel do administrador:** ingredientes, receitas, produção, estoque, eventos, contas e financeiro.
 - Existe um **protótipo no Base44** (CaféGest), usado só como referência visual; o sistema real é este repositório.
-- Stack: Python (FastAPI, psycopg 3, pytest) no backend; PostgreSQL; **TypeScript** nas telas (a fazer); Playwright (futuro). Hospedagem prevista: **nuvem, região da UE**.
+- Stack: Python (FastAPI, psycopg 3, pytest) no backend; PostgreSQL; **React + TypeScript + Vite** nas telas (cardápio do tablet feito; o resto por fazer); Playwright (futuro). Hospedagem prevista: **nuvem, região da UE**.
 
 ## 3. Ambiente
 
 - **Windows**, **PowerShell** (**não** como administrador), VS Code.
 - Repositório: `C:\Users\Samuel\Documents\cafe-system` (GitHub: `FidelSamuel/cafe-system`).
-- Python **3.15.2**, FastAPI 0.165, Pydantic 2, psycopg 3.3, pytest 9, `httpx2` (usado pelo `TestClient`), `pwdlib` com Argon2, PostgreSQL **19**.
+- Python **3.15.2**, FastAPI 0.165, Pydantic 2, psycopg 3.3, pytest 9, `httpx2` (usado pelo `TestClient`), `pwdlib` com Argon2, PostgreSQL **19**. Frontend: Node 26, React 19, Vite 8.
 - Bases: `cafe_dev` (uso) e `cafe_test` (**só testes**). Usuário do banco: `cafe_app` (não é superusuário).
 - Para retomar o trabalho:
 
@@ -42,7 +42,7 @@ cd "$HOME\Documents\cafe-system\backend"
 python -m pytest
 ```
 
-Estado esperado na última atualização deste arquivo: **503 testes de API passando** e **19 testes de esquema em SQL** (confirmar `OK T19`):
+Estado esperado na última atualização deste arquivo: **573 testes de API passando** e **19 testes de esquema em SQL** (confirmar `OK T19`):
 
 ```powershell
 psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/tests/schema_tests.sql
@@ -57,7 +57,7 @@ Se não passar, descubra o porquê **antes** de mexer em qualquer coisa. Se voc�
 ## 4. Estrutura e arquivos-chave
 
 ```
-backend/app/config.py       # lê o .env (python-dotenv): DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+backend/app/config.py       # lê o .env (python-dotenv): DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, CORS_ORIGINS
 backend/app/db.py           # get_connection, get_db e o apelido DbConn
 backend/app/main.py         # junta os routers e as rotas de saúde
 backend/app/security.py     # hash de senha (Argon2id), token opaco, hash SHA-256 de token
@@ -72,6 +72,7 @@ backend/app/finance.py      # faturação por dia, margem bruta e resumo do per�
 backend/app/ingredients.py  # ingredientes
 backend/app/stock.py        # entradas de estoque
 backend/app/menu_items.py   # itens do cardápio e receitas
+backend/app/categories.py   # categorias do cardápio (criar, listar, editar, apagar com realocação)
 backend/app/production.py   # produção em lote
 backend/app/orders.py       # pedidos (criar, listar, avançar estado, pagar, cancelar)
 backend/app/tables.py       # mesas
@@ -83,21 +84,30 @@ backend/tests/test_access_matrix.py  # toda rota precisa estar classificada (ver
 database/schema.sql         # esquema completo (fonte da verdade do banco)
 database/migrations/        # alterações numeradas para bases JÁ existentes (001 a 004...)
 database/tests/schema_tests.sql      # testes do esquema, dentro de BEGIN ... ROLLBACK
+frontend/src/App.tsx        # carrega o cardápio, guarda o idioma e junta os componentes
+frontend/src/api.ts         # tipos e chamadas à API (toda chamada passa por aqui)
+frontend/src/idioma.ts      # textos nos três idiomas, contexto e useIdioma()
+frontend/src/formatar.ts    # preços, datas e dias da semana por idioma
+frontend/src/filtrar.ts     # regras de categoria e busca, separadas da tela
+frontend/src/componentes/   # um componente por arquivo, com o seu .module.css
+frontend/public/fotos/      # fotos do café: FORA do Git até a dona autorizar
 ```
 
 ## 5. O que já está feito
 
-**53 rotas**, todas classificadas na matriz de acesso (`public` 7, `auth` 3, `staff` 10, `admin` 29, `device` 4):
+**58 rotas**, todas classificadas na matriz de acesso (`public` 7, `auth` 3, `staff` 10, `admin` 34, `device` 4):
 
 - **Públicas:** `GET /`, `/health`, `/health/db`; cardápio (`GET /public/menu`); alérgenos (`GET /allergens`); eventos (`GET /public/events?range=week|month`); `POST /auth/login`.
 - **Qualquer conta:** `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`.
 - **Balcão (`staff` ou `admin`):** pedidos (`POST/GET /orders`, `GET /orders/{id}`, `PATCH /orders/{id}/status`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel`), mesas (`GET /tables`), chamadas (`POST /tables/{n}/calls`, `GET /calls`, `POST /calls/{id}/attend`).
-- **Administrador:** ingredientes e entradas, itens do cardápio, receitas, produção em lote, alérgenos por item, mesas (`POST /tables`), token do tablet (`POST/DELETE /tables/{n}/device-token`), eventos (`GET/POST /events`, `PUT/DELETE /events/{id}`), contas (`GET/POST /users`, `POST /users/{id}/deactivate`, `POST /users/{id}/reset-password`), despesas (`POST/GET /expenses`, `GET/PUT/DELETE /expenses/{id}`) e finanças (`GET /finance/daily-revenue`, `/finance/margins`, `/finance/summary`).
+- **Administrador:** ingredientes e entradas, itens do cardápio, receitas, produção em lote, alérgenos por item, categorias (`POST/GET /categories`, `PUT/DELETE /categories/{id}`, `PUT /menu-items/{id}/category`), mesas (`POST /tables`), token do tablet (`POST/DELETE /tables/{n}/device-token`), eventos (`GET/POST /events`, `PUT/DELETE /events/{id}`), contas (`GET/POST /users`, `POST /users/{id}/deactivate`, `POST /users/{id}/reset-password`), despesas (`POST/GET /expenses`, `GET/PUT/DELETE /expenses/{id}`) e finanças (`GET /finance/daily-revenue`, `/finance/margins`, `/finance/summary`).
 - **Tablet da mesa (cabeçalho `X-Device-Token`):** `POST/GET /device/orders`, `GET /device/bill`, `POST /device/calls`.
 
 O banco tem as views `low_stock_ingredient`, `v_order_total`, `daily_revenue`, `menu_item_margin` e `menu_item_recipe_status`. A tabela `expense` guarda quem registou cada despesa (`created_by`).
 
-Testes: **503 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
+**Frontend:** cardápio do tablet só de leitura (cartões, categorias, busca, carrossel de eventos, PT/EN/ES). Não usa ainda o token do tablet nem faz pedidos. Sem testes automáticos: confere-se com `npm run lint`, `npm run build` e no navegador.
+
+Testes: **573 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
 
 ## 6. Regras de domínio (não quebre)
 
@@ -110,6 +120,7 @@ Testes: **503 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
 - **O estoque pode ficar negativo** (decisão tomada): o café não deve recusar o registro de algo que já aconteceu; o saldo negativo aparece na view `low_stock_ingredient`. A venda de um item em lote **não confere** se há unidades prontas (decisão ainda em aberto).
 - **Finanças (decisões do dono):** tudo só do **administrador** (o balcão recebe 403); despesas podem ser **editadas e apagadas** (o autor, `created_by`, não muda ao editar); a margem é **bruta** (o preço já inclui IVA; a taxa fica para combinar com um contabilista); o custo do ingrediente é o **último preço pago** (`unit_cost` de cada entrada de estoque atualiza `ingredient.cost_per_unit`; entrada sem preço não mexe nele); o custo da receita é copiado para `order_item.unit_cost` no momento da venda. A faturação só conta pedidos **pagos**, no dia de **Lisboa** (a view `daily_revenue`). Períodos: `start` e `end` obrigatórios, no máximo 366 dias, `start` depois de `end` dá 422. **Leia as views; não recalcule faturação nem margem em Python.**
 - **Dinheiro e quantidades em `NUMERIC`/`Decimal`, nunca `float`.** Na API as quantidades saem como texto (`"2500.500"`).
+- **Categorias (decisões do dono):** só o administrador as gere; categoria com itens ativos não se apaga sem `move_to` (409), que move **todos** os itens, arquivados incluídos; o nome não se repete (sem diferenciar maiúsculas; regra na API, não no banco). Item sem categoria continua à venda e aparece em "Tudo" e em "Outros"; categoria sem itens não mostra botão.
 - `ingredient.name` é único **sem diferenciar maiúsculas** (índice em `lower(name)`) e a API corta espaços nas pontas.
 - O total do pedido **não é guardado**: vem da view `v_order_total`. Preço, nome e custo são **copiados para `order_item` no momento do pedido** (nunca confie em preço vindo do cliente).
 - Estados do pedido só avançam: `pending < preparing < ready < delivered < paid`; pode saltar etapas, não voltar; `cancelled` vale a partir de qualquer estado menos `paid`; `paid` e `cancelled` são finais (um trigger impõe isso).
@@ -132,8 +143,9 @@ Testes: **503 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
 - **Troca de senha:** a própria conta troca com a senha atual (as outras sessões dela caem; a atual continua). O administrador redefine a senha de **outra** conta (todas as sessões dela caem e o bloqueio é limpo); não pode redefinir a própria por essa rota.
 - **Papéis:** o administrador não pode desativar a si mesmo. O `staff` não acessa nada de administração.
 - **Tablet:** cabeçalho `X-Device-Token`; o administrador gera o token (`POST /tables/{n}/device-token`), ele é mostrado **uma vez** e o banco guarda só o hash em `cafe_table.device_token_hash`. Login de equipa não abre rotas `/device/*`, e token de tablet não abre nenhuma rota da equipa.
+- **CORS:** lista fechada em `CORS_ORIGINS` (por omissão, só `localhost:5173` e `127.0.0.1:5173`); nunca `*`. Um erro 500 sai sem o cabeçalho de CORS e **parece** erro de CORS no navegador: veja primeiro o terminal do uvicorn.
 - **A matriz de acesso:** `backend/tests/test_access_matrix.py` lista **toda** rota com o seu nível (`public`, `auth`, `staff`, `admin`, `device`) e **falha** se uma rota nova não for classificada ou se uma listada deixar de existir. Ao criar uma rota, classifique-a ali no mesmo commit.
-- **Ainda não feito (antes de ligar de verdade):** HTTPS, CORS, backup, desligar `/docs`, segredos fora do código. **Não exponha o servidor à internet antes disso.**
+- **Ainda não feito (antes de ligar de verdade):** HTTPS, endereço real em `CORS_ORIGINS`, backup, desligar `/docs`, segredos fora do código. **Não exponha o servidor à internet antes disso.**
 
 ## 8. Padrões de código
 
@@ -148,6 +160,16 @@ Testes: **503 de API** (pytest) e **19 de esquema** (SQL, T1 a T19).
 - **Todo teste de 404 confere também o campo `detail`**, porque rota inexistente também devolve 404 (falso verde).
 - Apelidos de tipo com `TypeAlias` explícito (o Pylance reclamava de `DbConn` sem isso).
 - Imports: bibliotecas padrão, depois terceiros, depois `app.*`, cada grupo em ordem alfabética; **sem imports duplicados nem sobrando** (o `pyflakes` não está no `requirements.txt`; use-o fora do projeto se quiser).
+
+### Frontend
+
+- Nomes em português; um componente por arquivo, com CSS Modules; cores e fontes só pelas variáveis de `index.css`.
+- Todo texto visível vai em `idioma.ts`, nos três idiomas. Nomes vindos da API passam por `nomeNoIdioma` (sem tradução, usa o português).
+- Dinheiro chega como texto; `Number()` só para mostrar. **Contas ficam no backend.**
+- Datas: `new Date("2026-12-27")` é meia-noite UTC; formate com `timeZone: 'UTC'`, senão aparece o dia anterior no Brasil. A hora do evento é mostrada como foi escrita (hora de Portugal).
+- Áreas de toque com pelo menos 48 px. Fotos dentro de uma moldura com `position: relative` e a imagem em `position: absolute`, senão uma foto quadrada estica o cartão.
+- Não ponha na tela botões que ainda não fazem nada.
+- O desenho de cada tela é mostrado ao usuário e aprovado antes de ser programado.
 
 ## 9. Armadilhas já encontradas
 
@@ -175,11 +197,11 @@ Sugestões de desenho (o usuário decide). Ordem acordada:
 2. ~~Itens sem receita escondidos do cliente e registro de quem fez cada movimento~~ (feito).
 3. ~~Atualizar `AGENTS.md` e `README.md`~~ (feito; atualizados de novo após o financeiro).
 4. ~~Financeiro (despesas, faturação por dia, margem bruta e resumo)~~ (feito).
-5. **Telas em TypeScript** (tablet em modo quiosque, balcão, administrador), com i18n dos três idiomas.
-6. **Preparar a nuvem (UE):** HTTPS, CORS, backup, desligar `/docs`, segredos fora do código. O usuário ainda vai pesquisar preços.
+5. **Telas em TypeScript**, nesta ordem: ~~cardápio do tablet~~ (feito); detalhe do item, pedido, conta e chamada (primeiro o desenho); balcão; administrador.
+6. **Preparar a nuvem (UE):** HTTPS, endereço real em `CORS_ORIGINS`, backup, desligar `/docs`, segredos fora do código. O usuário ainda vai pesquisar preços.
 7. Depois: dados fictícios com análises (é um projeto de Ciências de Dados), testes ponta a ponta com Playwright, paginação de `GET /orders` (hoje sem limite e com três consultas por pedido), teste do caminho real de `get_db` para mais rotas.
 
-Pendências pequenas: rotas para **arquivar** item do cardápio e ingrediente; decidir se a venda em lote recusa quando não há unidades prontas; tirar o import sobrando de `events.py` (`pydantic.Field`); apagar a pasta antiga `C:\Windows\System32\cafe-system` (pelo Explorador de Arquivos); abrir o PowerShell e o VS Code sem permissão de administrador. O arquivo `docs/aprendizados.md` (uma frase do usuário por sessão) **ainda não existe**; crie-o só se o usuário pedir.
+Pendências pequenas: rotas para **editar** item do cardápio (nome, preço, descrição, foto) e para **arquivar** item e ingrediente, necessárias antes do painel do administrador; a foto do item (`image_url`) hoje só se muda por SQL; decidir se a venda em lote recusa quando não há unidades prontas; tirar o import sobrando de `events.py` (`pydantic.Field`); apagar a pasta antiga `C:\Windows\System32\cafe-system` (pelo Explorador de Arquivos); abrir o PowerShell e o VS Code sem permissão de administrador. O arquivo `docs/aprendizados.md` (uma frase do usuário por sessão) **ainda não existe**; crie-o só se o usuário pedir.
 
 ## 11. Trabalho com mais de uma IA
 

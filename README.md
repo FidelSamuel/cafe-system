@@ -2,9 +2,9 @@
 
 Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café em Portugal.
 
-> **English:** ordering and back-office system for a café. A tablet on each table lets customers browse the menu, place orders and call the waiter; the staff sees the orders at the counter, and the admin manages ingredients, recipes, batch production, stock, events and accounts. Backend in Python (FastAPI + PostgreSQL, raw SQL), developed test-first, with real authentication (opaque server-side sessions, Argon2id passwords, login lockout, per-table device tokens).
+> **English:** ordering and back-office system for a café. A tablet on each table lets customers browse the menu, place orders and call the waiter; the staff sees the orders at the counter, and the admin manages ingredients, recipes, batch production, stock, events and accounts. Backend in Python (FastAPI + PostgreSQL, raw SQL), developed test-first, with real authentication (opaque server-side sessions, Argon2id passwords, login lockout, per-table device tokens). Frontend in React + TypeScript; the read-only tablet menu, in three languages, is done.
 
-**Estado:** em desenvolvimento. O backend já cobre pedidos, estoque, tablet, eventos, finanças e segurança, com **503 testes de API** e **19 testes de esquema em SQL** passando. As telas (TypeScript) ainda estão por fazer (veja o [roadmap](#roadmap)).
+**Estado:** em desenvolvimento. O backend já cobre pedidos, estoque, tablet, eventos, finanças e segurança, com **573 testes de API** e **19 testes de esquema em SQL** passando. A primeira tela, o **cardápio do tablet** em React e TypeScript, já mostra os dados reais da API; pedidos no tablet, balcão e painel do administrador ainda estão por fazer (veja o [roadmap](#roadmap)). O frontend ainda não tem testes automáticos.
 
 ## O que o projeto vai ser
 
@@ -15,9 +15,17 @@ Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café 
 
 ## O que já funciona
 
+**Cardápio do tablet (React + TypeScript)**
+- Itens reais da API em cartões, com foto ou, na falta dela, a inicial do nome.
+- **Três idiomas** (português, inglês e espanhol) para textos, preços, datas e nomes; sem tradução, aparece o português.
+- **Categorias** e **busca que ignora acentos** (`acai` encontra `Açaí`). Categorias sem itens não mostram botão, e os itens sem categoria ficam em "Outros".
+- **Carrossel dos próximos eventos**, sem biblioteca externa. Se os eventos falharem, o cardápio continua a funcionar.
+- Mensagens próprias para menu a carregar, vazio ou com erro.
+
 **Estoque e cardápio**
 - Cadastro de **ingredientes**, sem duplicatas (`Farinha`, `farinha` e ` Farinha ` são o mesmo ingrediente), e **entradas de estoque** com quantidades decimais exatas e preço pago opcional.
 - **Itens do cardápio** em três idiomas, com **receitas** e três modos de estoque (sem controle, feito na hora, feito em lote).
+- **Categorias** em três idiomas e com ordem definida pelo administrador. Uma categoria com itens só pode ser apagada escolhendo para onde eles vão, e tudo muda numa única transação.
 - **Produção em lote**: "fiz 20 biscoitos" soma 20 unidades prontas e desconta da receita os ingredientes gastos, tudo numa única transação (ou tudo é gravado, ou nada).
 - **Histórico de movimentos de estoque** que não pode ser editado nem apagado, com **registro de quem fez cada ação** (venda, cancelamento, entrada, produção). Os saldos só mudam por esses movimentos.
 - **Itens sem receita ficam escondidos do cliente**, o painel do administrador avisa "falta a receita" e o servidor recusa pedidos desses itens, mesmo que alguém tente pedir pelo número do item.
@@ -35,7 +43,7 @@ Sistema de pedidos por tablet e de gestão (estoque e financeiro) para um café 
 - **Senhas com Argon2id**, de 12 a 128 caracteres; troca de senha pelo próprio usuário e redefinição pelo administrador (que derruba as sessões da conta).
 - **Bloqueio de login:** 5 senhas erradas seguidas bloqueiam o e-mail por 10 minutos, inclusive e-mails que não existem, para não revelar quais contas existem. Quando o e-mail não existe, o login ainda gasta o mesmo trabalho de verificação de senha, para o tempo de resposta não denunciar a conta.
 - **Perfis separados**, `admin` e `staff` (o balcão), e **token por mesa** para os tablets.
-- **Matriz de acesso testada:** um teste lista todas as 53 rotas com o seu nível de acesso e falha se uma rota nova for esquecida sem proteção.
+- **Matriz de acesso testada:** um teste lista todas as 58 rotas com o seu nível de acesso e falha se uma rota nova for esquecida sem proteção.
 
 ### Rotas da API
 
@@ -70,6 +78,9 @@ Níveis de acesso: **pública** (qualquer pessoa), **conta** (qualquer usuário 
 | POST, GET | `/menu-items` | admin | cadastra e lista os itens do cardápio (com `missing_recipe`) |
 | GET | `/menu-items/{id}` | admin | mostra um item com a sua receita |
 | PUT | `/menu-items/{id}/recipe` | admin | define (substitui) a receita de um item |
+| PUT | `/menu-items/{id}/category` | admin | muda (ou tira) a categoria de um item |
+| POST, GET | `/categories` | admin | cria e lista categorias, com o número de itens |
+| PUT, DELETE | `/categories/{id}` | admin | edita ou apaga uma categoria (`?move_to=` diz para onde vão os itens) |
 | PUT | `/menu-items/{id}/allergens` | admin | define (substitui) os alérgenos de um item |
 | POST | `/menu-items/{id}/production` | admin | produz um lote de um item feito em lote |
 | POST | `/tables` | admin | cadastra uma mesa |
@@ -93,13 +104,14 @@ Com o servidor ligado, a documentação interativa fica em `http://127.0.0.1:800
 - **PostgreSQL**, acessado com **psycopg 3** (sem ORM, com SQL escrito à mão)
 - **pwdlib (Argon2id)** para senhas
 - **pytest** para os testes da API; testes de SQL para o esquema do banco
-- Planejado: **TypeScript** nas telas (tablet, balcão, administrador) e **Playwright** para testes ponta a ponta
+- **React** com **TypeScript** e **Vite** nas telas, com CSS Modules e fontes servidas pelo próprio site
+- Planejado: **Playwright** para testes ponta a ponta
 
 ## Como rodar
 
 Os comandos são para o PowerShell do Windows. Em Linux ou macOS, troque `.venv\Scripts\Activate.ps1` por `source .venv/bin/activate` e `Copy-Item` por `cp`.
 
-**Pré-requisitos:** Python 3.13 ou mais novo (testado em 3.13 e 3.15) e PostgreSQL 16 ou mais novo (testado em 16 e 19).
+**Pré-requisitos:** Python 3.13 ou mais novo (testado em 3.13 e 3.15) PostgreSQL 16 ou mais novo (testado em 16 e 19) e, para as telas, Node.js 22.12 ou mais novo.
 
 ### 1. Banco de dados
 
@@ -148,16 +160,37 @@ python -m uvicorn app.main:app --reload
 
 Em `http://127.0.0.1:8000/docs`, faça `POST /auth/login`, copie o **token** da resposta e cole-o no botão **Authorize** para usar as rotas protegidas. Para ligar um tablet, o administrador cadastra a mesa (`POST /tables`) e gera o token dela (`POST /tables/{number}/device-token`); o tablet o envia no cabeçalho `X-Device-Token`.
 
-### 3. Testes
+### 3. Frontend
+
+Com o servidor do backend ligado, abra **outro terminal** na raiz do repositório:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+O cardápio abre em `http://localhost:5173`. Numa base nova ele aparece vazio: crie categorias, itens e eventos em `http://127.0.0.1:8000/docs`. A porta é fixa porque a API só autoriza esse endereço (CORS); para outro endereço, defina `CORS_ORIGINS` no `.env` do backend.
+
+### 4. Testes
+
+Na pasta `backend`:
 
 ```powershell
 python -m pytest
 ```
 
-Os testes usam **só a `cafe_test`** e desfazem tudo no final (`ROLLBACK`). Os testes do esquema do banco rodam à parte:
+Os testes usam **só a `cafe_test`** e desfazem tudo no final (`ROLLBACK`). Os testes do esquema do banco rodam à parte, a partir da raiz do repositório:
 
 ```powershell
 psql -U cafe_app -d cafe_test -v ON_ERROR_STOP=1 -f database/tests/schema_tests.sql
+```
+
+No frontend, a verificação é feita pelo ESLint e pelo TypeScript, na pasta `frontend`:
+
+```powershell
+npm run lint
+npm run build
 ```
 
 ## Estrutura
@@ -174,8 +207,11 @@ cafe-system/
 │   ├── migrations/     # alterações numeradas para bases que já existiam
 │   └── tests/          # testes do esquema em SQL
 ├── AGENTS.md           # contexto e regras de colaboração para assistentes de IA
-├── docs/               # documentação e notas de aprendizado (a fazer)
-└── frontend/           # telas em TypeScript (a fazer)
+└── frontend/
+    └── src/
+        ├── componentes/  # partes da tela, cada uma com o seu CSS
+        ├── api.ts        # tipos e chamadas à API
+        └── idioma.ts     # textos nos três idiomas
 ```
 
 ## Decisões de projeto
@@ -191,6 +227,8 @@ cafe-system/
 - **O estoque pode ficar negativo.** O café não deve recusar o registro de algo que já aconteceu; um saldo negativo indica uma contagem errada e aparece no alerta de estoque baixo.
 - **Três modos de estoque:** sem controle (`none`, ex.: copo de vinho), feitos na hora (os ingredientes saem na venda) e feitos em lote (os ingredientes saem na produção, e a venda desconta unidades prontas).
 - **Limites sem corrida:** o limite de 5 pedidos aguardando por mesa trava a linha da mesa antes de contar, para dois toques simultâneos não furarem o limite.
+- **CORS com lista fechada.** A API só aceita chamadas de páginas em endereços autorizados, nunca `*`, e só com os métodos e cabeçalhos que o sistema usa.
+- **Traduções conferidas pelo compilador.** Os textos em português definem o tipo; se faltar uma frase em inglês ou espanhol, o `build` falha.
 - **A regra importante vive no banco**, e a API a complementa com mensagens claras.
 - **Testes primeiro.** Cada funcionalidade nasce de um teste que falha, e a base de testes é separada e isolada por `ROLLBACK`.
 
@@ -212,13 +250,16 @@ O projeto foi feito de forma incremental, com testes escritos antes do código e
 - [x] Bloqueio de login, troca e redefinição de senha, limite de pedidos por mesa
 - [x] Itens sem receita escondidos do cliente e registro de quem fez cada movimento
 - [x] Controle financeiro (despesas, faturação por dia, margem bruta e resumo)
-- [ ] Telas em TypeScript: tablet da mesa, balcão e administrador
-- [ ] Preparar a publicação na nuvem (UE): HTTPS, CORS, backup, `/docs` desligado, segredos fora do código
+- [x] Categorias do cardápio, com realocação de itens
+- [x] Cardápio do tablet em três idiomas (só leitura), com categorias, busca e eventos
+- [ ] Tablet: detalhe do item, pedido, valor a pagar e chamada ao empregado
+- [ ] Telas do balcão e do administrador
+- [ ] Preparar a publicação na nuvem (UE): HTTPS, domínio real no CORS, backup, `/docs` desligado, segredos fora do código
 - [ ] Testes ponta a ponta, dados fictícios com análises e publicação
 
 ## Avisos
 
-- **Não exponha o servidor à internet ainda.** A autenticação e o controle de acesso estão prontos, mas faltam HTTPS, CORS e backup, que são o passo de publicação do roadmap.
+- **Não exponha o servidor à internet ainda.** A autenticação e o controle de acesso estão prontos, mas faltam, entre outras coisas, HTTPS e backup, que são o passo de publicação do roadmap.
 - Este sistema controla pedidos, estoque e gestão. **Não substitui** um programa de faturação certificado, e o tratamento de IVA deve ser combinado com um contabilista.
 
 ## Autor
