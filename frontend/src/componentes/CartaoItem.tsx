@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ItemCardapio } from '../api'
 import { formatarPreco } from '../formatar'
+import { nomeNoIdioma, useIdioma } from '../idioma'
 import estilos from './CartaoItem.module.css'
 
 type Props = {
@@ -8,6 +9,8 @@ type Props = {
 }
 
 function CartaoItem({ item }: Props) {
+  const { idioma } = useIdioma()
+  const nome = nomeNoIdioma(item, idioma)
   const [fotoFalhou, setFotoFalhou] = useState(false)
   const temFoto = item.image_url !== null && !fotoFalhou
 
@@ -24,13 +27,13 @@ function CartaoItem({ item }: Props) {
           />
         ) : (
           <span className={estilos.inicial} aria-hidden="true">
-            {item.name_pt.charAt(0)}
+            {nome.charAt(0)}
           </span>
         )}
       </div>
       <div className={estilos.texto}>
-        <h2 className={estilos.nome}>{item.name_pt}</h2>
-        <p className={estilos.preco}>{formatarPreco(item.price)}</p>
+        <h2 className={estilos.nome}>{nome}</h2>
+        <p className={estilos.preco}>{formatarPreco(item.price, idioma)}</p>
       </div>
     </li>
   )

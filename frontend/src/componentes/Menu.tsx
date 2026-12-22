@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ItemCardapio } from '../api'
 import { filtrarItens, listarCategorias, type Escolha } from '../filtrar'
+import { useIdioma } from '../idioma'
 import CartaoItem from './CartaoItem'
 import Filtros from './Filtros'
 import estilos from './Menu.module.css'
@@ -10,13 +11,14 @@ type Props = {
 }
 
 function Menu({ itens }: Props) {
+  const { idioma, textos } = useIdioma()
   const [escolha, setEscolha] = useState<Escolha>('tudo')
   const [busca, setBusca] = useState('')
 
   const categorias = listarCategorias(itens)
   const temOutros =
     categorias.length > 0 && itens.some((item) => item.category === null)
-  const visiveis = filtrarItens(itens, escolha, busca)
+  const visiveis = filtrarItens(itens, escolha, busca, idioma)
 
   function limpar() {
     setEscolha('tudo')
@@ -26,12 +28,12 @@ function Menu({ itens }: Props) {
   return (
     <>
       <div className={estilos.topo}>
-        <h1>Menu</h1>
+        <h1>{textos.menu}</h1>
         <input
           className={estilos.busca}
           type="search"
-          placeholder="Procurar no menu"
-          aria-label="Procurar no menu"
+          placeholder={textos.procurar}
+          aria-label={textos.procurar}
           value={busca}
           onChange={(evento) => setBusca(evento.target.value)}
         />
@@ -48,9 +50,9 @@ function Menu({ itens }: Props) {
 
       {visiveis.length === 0 ? (
         <div className={estilos.vazio}>
-          <p>Nenhum item encontrado.</p>
+          <p>{textos.nadaEncontrado}</p>
           <button type="button" className={estilos.limpar} onClick={limpar}>
-            Ver o menu todo
+            {textos.verTudo}
           </button>
         </div>
       ) : (

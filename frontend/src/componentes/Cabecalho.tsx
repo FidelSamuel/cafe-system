@@ -1,6 +1,14 @@
+import { useIdioma, type Idioma } from '../idioma'
+import SeletorIdioma from './SeletorIdioma'
 import estilos from './Cabecalho.module.css'
 
-function Cabecalho() {
+type Props = {
+  aoEscolherIdioma: (idioma: Idioma) => void
+}
+
+function Cabecalho({ aoEscolherIdioma }: Props) {
+  const { textos } = useIdioma()
+
   return (
     <header className={estilos.cabecalho}>
       <svg className={estilos.logotipo} viewBox="0 0 100 100" aria-hidden="true">
@@ -13,8 +21,9 @@ function Cabecalho() {
       </svg>
       <div>
         <p className={estilos.nome}>Cantinho Gourmet da Silvana</p>
-        <p className={estilos.lema}>Doces e salgados</p>
+        <p className={estilos.lema}>{textos.lema}</p>
       </div>
+      <SeletorIdioma aoEscolher={aoEscolherIdioma} />
     </header>
   )
 }

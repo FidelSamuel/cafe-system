@@ -4,6 +4,7 @@ import estilos from './App.module.css'
 import Cabecalho from './componentes/Cabecalho'
 import Eventos from './componentes/Eventos'
 import Menu from './componentes/Menu'
+import { IdiomaContext, LOCALIDADES, TEXTOS, type Idioma } from './idioma'
 
 type Estado =
   | { fase: 'a carregar' }
@@ -11,6 +12,7 @@ type Estado =
   | { fase: 'pronto'; itens: ItemCardapio[] }
 
 function App() {
+  const [idioma, setIdioma] = useState<Idioma>('pt')
   const [estado, setEstado] = useState<Estado>({ fase: 'a carregar' })
 
   useEffect(() => {
@@ -27,32 +29,38 @@ function App() {
     carregar()
   }, [])
 
+  useEffect(() => {
+    document.documentElement.lang = LOCALIDADES[idioma]
+  }, [idioma])
+
+  const textos = TEXTOS[idioma]
   const temItens = estado.fase === 'pronto' && estado.itens.length > 0
 
   return (
-    <>
-      <Cabecalho />
+    <IdiomaContext value={idioma}>
+      <Cabecalho aoEscolherIdioma={setIdioma} />
       <main className={estilos.conteudo}>
-                <Eventos />
-        {!temItens && <h1>Menu</h1>}
+        <Eventos />
+
+        {!temItens && <h1>{textos.menu}</h1>}
 
         {estado.fase === 'a carregar' && (
-          <p className={estilos.aviso}>A carregar o menu…</p>
+          <p className={estilos.aviso}>{textos.aCarregar}</p>
         )}
 
         {estado.fase === 'erro' && (
           <p className={estilos.aviso} role="alert">
-            Não foi possível carregar o menu. Por favor, chame um empregado.
+            {textos.erro}
           </p>
         )}
 
         {estado.fase === 'pronto' && estado.itens.length === 0 && (
-          <p className={estilos.aviso}>O menu está vazio de momento.</p>
+          <p className={estilos.aviso}>{textos.menuVazio}</p>
         )}
 
         {temItens && <Menu itens={estado.itens} />}
       </main>
-    </>
+    </IdiomaContext>
   )
 }
 

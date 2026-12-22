@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { buscarEventos, type Evento } from '../api'
+import { useIdioma } from '../idioma'
 import CartaoEvento from './CartaoEvento'
 import estilos from './Eventos.module.css'
 
 function Eventos() {
+  const { textos } = useIdioma()
   const [eventos, setEventos] = useState<Evento[]>([])
   const lista = useRef<HTMLUListElement>(null)
 
@@ -34,14 +36,14 @@ function Eventos() {
     <section className={estilos.eventos} aria-labelledby="titulo-eventos">
       <div className={estilos.topo}>
         <h2 id="titulo-eventos" className={estilos.titulo}>
-          Próximos eventos
+          {textos.proximosEventos}
         </h2>
         {eventos.length > 1 && (
           <div className={estilos.setas}>
             <button
               type="button"
               className={estilos.seta}
-              aria-label="Evento anterior"
+              aria-label={textos.eventoAnterior}
               onClick={() => mover(-1)}
             >
               ‹
@@ -49,7 +51,7 @@ function Eventos() {
             <button
               type="button"
               className={estilos.seta}
-              aria-label="Próximo evento"
+              aria-label={textos.eventoSeguinte}
               onClick={() => mover(1)}
             >
               ›

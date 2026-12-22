@@ -1,4 +1,5 @@
 import type { Categoria, ItemCardapio } from './api'
+import { nomeNoIdioma, type Idioma } from './idioma'
 
 export type Escolha = 'tudo' | 'outros' | number
 
@@ -33,10 +34,12 @@ export function filtrarItens(
   itens: ItemCardapio[],
   escolha: Escolha,
   busca: string,
+  idioma: Idioma,
 ): ItemCardapio[] {
   const procurado = simplificar(busca)
   return itens.filter(
     (item) =>
-      pertence(item, escolha) && simplificar(item.name_pt).includes(procurado),
+      pertence(item, escolha) &&
+      simplificar(nomeNoIdioma(item, idioma)).includes(procurado),
   )
 }

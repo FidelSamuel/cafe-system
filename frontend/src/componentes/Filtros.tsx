@@ -1,5 +1,6 @@
 import type { Categoria } from '../api'
 import type { Escolha } from '../filtrar'
+import { nomeNoIdioma, useIdioma } from '../idioma'
 import estilos from './Filtros.module.css'
 
 type Props = {
@@ -10,16 +11,17 @@ type Props = {
 }
 
 function Filtros({ categorias, temOutros, escolha, aoEscolher }: Props) {
+  const { idioma, textos } = useIdioma()
   const botoes: { valor: Escolha; texto: string }[] = [
-    { valor: 'tudo', texto: 'Tudo' },
-    ...categorias.map((c) => ({ valor: c.id, texto: c.name_pt })),
+    { valor: 'tudo', texto: textos.tudo },
+    ...categorias.map((c) => ({ valor: c.id, texto: nomeNoIdioma(c, idioma) })),
   ]
   if (temOutros) {
-    botoes.push({ valor: 'outros', texto: 'Outros' })
+    botoes.push({ valor: 'outros', texto: textos.outros })
   }
 
   return (
-    <div className={estilos.filtros} role="group" aria-label="Categorias">
+    <div className={estilos.filtros} role="group" aria-label={textos.categorias}>
       {botoes.map((botao) => (
         <button
           key={botao.valor}

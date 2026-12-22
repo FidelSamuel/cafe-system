@@ -1,0 +1,40 @@
+.seletor {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 4px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 28px;
+  background: var(--cor-fundo);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opcao[aria-pressed='true'] {
+  background: var(--cor-chocolate);
+  color: var(--cor-creme);
+}
+
+.opcao:focus-visible {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
+}
+
+.bandeira {
+  width: 27px;
+  height: 18px;
+  border-radius: 3px;
+}
