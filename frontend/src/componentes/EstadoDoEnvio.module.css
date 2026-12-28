@@ -70,10 +70,17 @@
   font-weight: 700;
 }
 
-.botao {
+.botoes {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 24px;
+}
+
+.botao,
+.secundario {
   min-height: 60px;
-  margin: 18px 24px;
   border: 0;
   border-radius: 30px;
   background: var(--cor-destaque);
@@ -81,4 +88,10 @@
   font-size: 18px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.secundario {
+  border: 1px solid var(--cor-chocolate);
+  background: white;
+  color: var(--cor-texto);
 }

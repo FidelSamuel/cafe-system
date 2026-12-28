@@ -1,4 +1,4 @@
-import { formatarPreco } from '../formatar'
+import { formatarPreco, numeroDoPedido } from '../formatar'
 import { nomeNoIdioma, useIdioma } from '../idioma'
 import type { Envio } from '../useEnvio'
 import { useToqueSeguro } from '../useToqueSeguro'
@@ -8,9 +8,10 @@ type Props = {
   envio: Exclude<Envio, { fase: 'parado' }>
   aoRepetir: () => void
   aoContinuar: () => void
+  aoVerConta: () => void
 }
 
-function EstadoDoEnvio({ envio, aoRepetir, aoContinuar }: Props) {
+function EstadoDoEnvio({ envio, aoRepetir, aoContinuar, aoVerConta }: Props) {
   const { idioma, textos } = useIdioma()
   const seguro = useToqueSeguro(envio.fase)
   const enviado = envio.fase === 'enviado'
@@ -41,9 +42,7 @@ function EstadoDoEnvio({ envio, aoRepetir, aoContinuar }: Props) {
         <div className={estilos.resumo}>
           {envio.fase === 'enviado' && (
             <p className={estilos.numero}>
-              {textos.pedidoNumero(
-                Number(envio.pedido.order_number.split('-').at(-1)),
-              )}
+              {textos.pedidoNumero(numeroDoPedido(envio.pedido.order_number))}
             </p>
           )}
           {envio.linhas.map((linha) => (
@@ -61,13 +60,24 @@ function EstadoDoEnvio({ envio, aoRepetir, aoContinuar }: Props) {
       </div>
 
       {envio.fase !== 'a enviar' && (
-        <button
-          type="button"
-          className={estilos.botao}
-          onClick={() => seguro(enviado ? aoContinuar : aoRepetir)}
-        >
-          {enviado ? textos.continuarMenu : textos.tentarAgora}
-        </button>
+        <div className={estilos.botoes}>
+          <button
+            type="button"
+            className={estilos.botao}
+            onClick={() => seguro(enviado ? aoContinuar : aoRepetir)}
+          >
+            {enviado ? textos.continuarMenu : textos.tentarAgora}
+          </button>
+          {enviado && (
+            <button
+              type="button"
+              className={estilos.secundario}
+              onClick={() => seguro(aoVerConta)}
+            >
+              {textos.verConta}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

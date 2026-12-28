@@ -76,9 +76,16 @@ export function contarItens(linhas: Linha[]): number {
 // Soma em cêntimos inteiros, porque 0.1 + 0.2 não dá 0.3 em JavaScript.
 export function somarPrecos(linhas: Linha[]): string {
   const centimos = linhas.reduce(
-    (soma, linha) =>
-      soma + Math.round(Number(linha.item.price) * 100) * linha.quantidade,
+    (soma, linha) => soma + emCentimos(linha.item.price) * linha.quantidade,
     0,
   )
   return (centimos / 100).toFixed(2)
+}
+
+export function multiplicarPreco(preco: string, quantidade: number): string {
+  return ((emCentimos(preco) * quantidade) / 100).toFixed(2)
+}
+
+function emCentimos(preco: string): number {
+  return Math.round(Number(preco) * 100)
 }

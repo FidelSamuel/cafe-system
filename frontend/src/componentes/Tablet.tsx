@@ -8,13 +8,19 @@ import {
 import { formatarPreco } from '../formatar'
 import { nomeNoIdioma, useIdioma, type Idioma } from '../idioma'
 import { contarItens, mudarPedido, somarPrecos, type Linha } from '../pedido'
+import { useChamada } from '../useChamada'
 import { useDados } from '../useDados'
 import { useEnvio } from '../useEnvio'
+import { useToqueSeguro } from '../useToqueSeguro'
+import BotaoChamar from './BotaoChamar'
 import Cabecalho from './Cabecalho'
+import Conta from './Conta'
 import DetalheItem from './DetalheItem'
+import EstadoDoEnvio from './EstadoDoEnvio'
 import Eventos from './Eventos'
 import Menu from './Menu'
-import PainelPedido from './PainelPedido'
+import NovoPedido from './NovoPedido'
+import PainelPedido, { type Aba } from './PainelPedido'
 import estilos from './Tablet.module.css'
 
 const TEMPO_DO_AVISO = 2_500
@@ -29,7 +35,7 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
   const { idioma, textos } = useIdioma()
   const [escolhidas, mudar] = useReducer(mudarPedido, [])
   const [aberto, setAberto] = useState<ItemCardapio | null>(null)
-  const [painelAberto, setPainelAberto] = useState(false)
+  const [aba, setAba] = useState<Aba | null>(null)
   const [aviso, setAviso] = useState<{ item: ItemCardapio } | null>(null)
 
   const { dados: cardapio, recarregar } = useDados(buscarCardapio)
@@ -42,11 +48,16 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
       throw erro
     }
   }, [codigo, aoPerderCodigo])
-  const { dados: conta } = useDados(buscarMesa)
+  const { dados: conta, recarregar: recarregarMesa } = useDados(buscarMesa)
+
+  const ajuda = useChamada(codigo, 'assist', aoPerderCodigo)
+  const pedidoDaConta = useChamada(codigo, 'bill', aoPerderCodigo)
+  const seguro = useToqueSeguro(String(aba === null))
 
   const { envio, enviar, repetir, acabar } = useEnvio({
     codigo,
     aoPerderCodigo,
+    aoConfirmar: recarregarMesa,
     aoRecusar: (recusadas, recusa) => {
       mudar({ tipo: 'devolver', linhas: recusadas })
       if (recusa === 'esgotado') recarregar()
@@ -83,8 +94,8 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
     setAberto(null)
   }
 
-  function fecharPainel() {
-    setPainelAberto(false)
+  function irPara(nova: Aba | null) {
+    setAba(nova)
     if (envio.fase === 'enviado') acabar()
   }
 
@@ -136,34 +147,60 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
             {textoDoAviso}
           </p>
 
-          {!painelAberto && (
-            <div className={estilos.barra}>
+          <div className={estilos.barra}>
+            <BotaoChamar chamada={ajuda.chamada} aoChamar={ajuda.chamar} />
+            {aba === null && (
               <button
                 type="button"
                 className={estilos.verPedido}
-                onClick={() => setPainelAberto(true)}
+                onClick={() => seguro(() => setAba('novo'))}
               >
                 <span>{textoDaBarra}</span>
                 <span>{formatarPreco(somarPrecos(linhas), idioma)}</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {painelAberto && (
+        {aba !== null && (
           <PainelPedido
-            linhas={linhas}
-            esgotados={esgotados}
-            envio={envio}
-            mudar={mudar}
-            aoEnviar={() => {
-              enviar(linhas)
-              mudar({ tipo: 'esvaziar' })
-            }}
-            aoRepetir={repetir}
-            aoAcabar={fecharPainel}
-            aoFechar={fecharPainel}
-          />
+            aba={aba}
+            porEnviar={contarItens(linhas)}
+            porPagar={conta.fase === 'pronto' ? conta.valor.open_orders : 0}
+            aoMudarAba={irPara}
+            aoFechar={() => irPara(null)}
+          >
+            {aba === 'conta' && (
+              <Conta
+                codigo={codigo}
+                itens={porId}
+                chamada={pedidoDaConta.chamada}
+                aoPedirConta={pedidoDaConta.chamar}
+                aoVerMenu={() => irPara(null)}
+                aoPerderCodigo={aoPerderCodigo}
+              />
+            )}
+            {aba === 'novo' && envio.fase !== 'parado' && (
+              <EstadoDoEnvio
+                envio={envio}
+                aoRepetir={repetir}
+                aoContinuar={() => irPara(null)}
+                aoVerConta={() => irPara('conta')}
+              />
+            )}
+            {aba === 'novo' && envio.fase === 'parado' && (
+              <NovoPedido
+                linhas={linhas}
+                esgotados={esgotados}
+                recusa={envio.recusa}
+                mudar={mudar}
+                aoEnviar={() => {
+                  enviar(linhas)
+                  mudar({ tipo: 'esvaziar' })
+                }}
+              />
+            )}
+          </PainelPedido>
         )}
       </div>
 

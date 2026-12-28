@@ -1,0 +1,137 @@
+.mensagem {
+  flex: 1;
+  padding: 32px 24px;
+  color: var(--cor-texto-suave);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.vazia {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.titulo {
+  font-size: 40px;
+}
+
+.pedidos {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 24px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: 17px;
+}
+
+.linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.numero {
+  color: var(--cor-texto-suave);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+}
+
+.estado {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: var(--cor-borda);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.estado[data-estado='preparing'] {
+  background: #f0d9a6;
+}
+
+.estado[data-estado='ready'] {
+  background: var(--cor-chocolate);
+  color: var(--cor-creme);
+}
+
+.preco {
+  flex: none;
+  font-weight: 600;
+}
+
+.nota {
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.fundo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 24px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 17px;
+}
+
+.total strong {
+  font-size: 28px;
+}
+
+.botao,
+.chamado {
+  min-height: 60px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--cor-destaque);
+  color: var(--cor-creme);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.botao {
+  cursor: pointer;
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chamado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0d9a6;
+  color: var(--cor-texto);
+}
+
+.ajuda {
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  text-align: center;
+}

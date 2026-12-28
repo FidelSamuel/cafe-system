@@ -1,0 +1,18 @@
+.botao {
+  flex: 0 1 auto;
+  min-height: 60px;
+  padding: 0 26px;
+  border: 1px solid var(--cor-chocolate);
+  border-radius: 30px;
+  background: white;
+  color: var(--cor-texto);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao:disabled {
+  border-color: transparent;
+  background: #f0d9a6;
+  cursor: default;
+}

@@ -14,11 +14,17 @@ export type Envio =
 
 type Opcoes = {
   codigo: string
+  aoConfirmar: () => void
   aoRecusar: (linhas: Linha[], recusa: Recusa) => void
   aoPerderCodigo: () => void
 }
 
-export function useEnvio({ codigo, aoRecusar, aoPerderCodigo }: Opcoes) {
+export function useEnvio({
+  codigo,
+  aoConfirmar,
+  aoRecusar,
+  aoPerderCodigo,
+}: Opcoes) {
   const [envio, setEnvio] = useState<Envio>({ fase: 'parado', recusa: null })
 
   async function tentar(chave: string, linhas: Linha[]) {
@@ -34,6 +40,7 @@ export function useEnvio({ codigo, aoRecusar, aoPerderCodigo }: Opcoes) {
         })),
       )
       setEnvio({ fase: 'enviado', pedido, linhas })
+      aoConfirmar()
     } catch (erro) {
       console.error(erro)
       if (!(erro instanceof ErroDaApi) || erro.estado >= 500) {

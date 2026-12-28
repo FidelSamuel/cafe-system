@@ -1,82 +1,51 @@
-import { useEffect, useState, type Dispatch } from 'react'
-import { formatarPreco } from '../formatar'
-import { nomeNoIdioma, useIdioma } from '../idioma'
-import { somarPrecos, type Acao, type Linha } from '../pedido'
-import type { Envio, Recusa } from '../useEnvio'
-import { useToqueSeguro } from '../useToqueSeguro'
-import EstadoDoEnvio from './EstadoDoEnvio'
-import LinhaPedido from './LinhaPedido'
+import type { ReactNode } from 'react'
+import { useIdioma } from '../idioma'
 import estilos from './PainelPedido.module.css'
 
-const TEMPO_PARA_DESFAZER = 8_000
+export type Aba = 'novo' | 'conta'
 
 type Props = {
-  linhas: Linha[]
-  esgotados: Set<number>
-  envio: Envio
-  mudar: Dispatch<Acao>
-  aoEnviar: () => void
-  aoRepetir: () => void
-  aoAcabar: () => void
+  aba: Aba
+  porEnviar: number
+  porPagar: number
+  aoMudarAba: (aba: Aba) => void
   aoFechar: () => void
+  children: ReactNode
 }
 
 function PainelPedido({
-  linhas,
-  esgotados,
-  envio,
-  mudar,
-  aoEnviar,
-  aoRepetir,
-  aoAcabar,
+  aba,
+  porEnviar,
+  porPagar,
+  aoMudarAba,
   aoFechar,
+  children,
 }: Props) {
-  const { idioma, textos } = useIdioma()
-  const seguro = useToqueSeguro(envio.fase)
-  const [retirada, setRetirada] = useState<{
-    linha: Linha
-    indice: number
-  } | null>(null)
-
-  useEffect(() => {
-    if (retirada === null) return
-    const relogio = setTimeout(() => setRetirada(null), TEMPO_PARA_DESFAZER)
-    return () => clearTimeout(relogio)
-  }, [retirada])
-
-  function mudarQuantidade(linha: Linha, indice: number, quantidade: number) {
-    if (quantidade > 0) {
-      mudar({ tipo: 'quantidade', id: linha.item.id, quantidade })
-      return
-    }
-    mudar({ tipo: 'retirar', id: linha.item.id })
-    setRetirada({ linha, indice })
-  }
-
-  function enviar() {
-    setRetirada(null)
-    aoEnviar()
-  }
-
-  function desfazer() {
-    if (retirada === null) return
-    mudar({ tipo: 'repor', ...retirada })
-    setRetirada(null)
-  }
-
-  const avisos: Record<Recusa, string> = {
-    esgotado: textos.recusaEsgotado,
-    muitos: textos.recusaMuitos,
-    outro: textos.recusaOutro,
-  }
-  const temEsgotado = linhas.some((linha) => esgotados.has(linha.item.id))
+  const { textos } = useIdioma()
 
   return (
-    <aside className={estilos.painel} aria-labelledby="titulo-pedido">
+    <aside className={estilos.painel} aria-label={textos.oSeuPedido}>
       <div className={estilos.topo}>
-        <h2 id="titulo-pedido" className={estilos.titulo}>
-          {textos.oSeuPedido}
-        </h2>
+        <div className={estilos.abas}>
+          <button
+            type="button"
+            className={estilos.aba}
+            aria-pressed={aba === 'novo'}
+            onClick={() => aoMudarAba('novo')}
+          >
+            {textos.novoPedido}
+            {porEnviar > 0 && ` · ${porEnviar}`}
+          </button>
+          <button
+            type="button"
+            className={estilos.aba}
+            aria-pressed={aba === 'conta'}
+            onClick={() => aoMudarAba('conta')}
+          >
+            {textos.aConta}{' '}
+            {porPagar > 0 && <span className={estilos.marca}>{porPagar}</span>}
+          </button>
+        </div>
         <button
           type="button"
           className={estilos.fechar}
@@ -86,74 +55,7 @@ function PainelPedido({
           ×
         </button>
       </div>
-
-      {envio.fase !== 'parado' ? (
-        <EstadoDoEnvio
-          envio={envio}
-          aoRepetir={aoRepetir}
-          aoContinuar={aoAcabar}
-        />
-      ) : (
-        <>
-          {linhas.length === 0 ? (
-            <p className={estilos.vazio}>{textos.pedidoVazio}</p>
-          ) : (
-            <ul className={estilos.linhas}>
-              {linhas.map((linha, indice) => (
-                <LinhaPedido
-                  key={linha.item.id}
-                  linha={linha}
-                  esgotado={esgotados.has(linha.item.id)}
-                  aoMudarQuantidade={(quantidade) =>
-                    mudarQuantidade(linha, indice, quantidade)
-                  }
-                  aoMudarNota={(nota) =>
-                    mudar({ tipo: 'nota', id: linha.item.id, nota })
-                  }
-                />
-              ))}
-            </ul>
-          )}
-
-          <div role="status">
-            {retirada && (
-              <div className={estilos.retirada}>
-                <span>
-                  {textos.retirado(nomeNoIdioma(retirada.linha.item, idioma))}
-                </span>
-                <button
-                  type="button"
-                  className={estilos.desfazer}
-                  onClick={desfazer}
-                >
-                  {textos.desfazer}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {envio.recusa && (
-            <p className={estilos.recusa} role="alert">
-              {avisos[envio.recusa]}
-            </p>
-          )}
-
-          <div className={estilos.fundo}>
-            <div className={estilos.total}>
-              <span>{textos.totalDoPedido}</span>
-              <strong>{formatarPreco(somarPrecos(linhas), idioma)}</strong>
-            </div>
-            <button
-              type="button"
-              className={estilos.enviar}
-              disabled={linhas.length === 0 || temEsgotado}
-              onClick={() => seguro(enviar)}
-            >
-              {textos.enviarPedido}
-            </button>
-          </div>
-        </>
-      )}
+      {children}
     </aside>
   )
 }

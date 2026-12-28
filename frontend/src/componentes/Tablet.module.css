@@ -37,7 +37,10 @@
 }
 
 .barra {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: 14px;
   padding: 14px 32px;
   border-top: 1px solid var(--cor-borda);
   background: var(--cor-superficie);
@@ -47,8 +50,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 1;
   gap: 16px;
-  width: 100%;
+  min-width: 300px;
   min-height: 60px;
   padding: 0 28px;
   border: 0;

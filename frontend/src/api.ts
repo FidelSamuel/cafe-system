@@ -48,13 +48,24 @@ export type LinhaEnviada = {
   notes: string | null
 }
 
+export type EstadoDoPedido = 'pending' | 'preparing' | 'ready' | 'delivered'
+
 export type PedidoDaMesa = {
   id: number
   order_number: string
-  status: string
+  status: EstadoDoPedido
   created_at: string
   total: string
+  items: {
+    menu_item_id: number | null
+    name: string
+    quantity: number
+    unit_price: string
+    notes: string | null
+  }[]
 }
+
+export type TipoDeChamada = 'assist' | 'bill'
 
 export type Conta = {
   table_number: number
@@ -109,5 +120,23 @@ export function enviarPedido(
       'X-Device-Token': codigo,
     },
     body: JSON.stringify({ client_key: chave, items: linhas }),
+  })
+}
+
+export function buscarPedidos(codigo: string): Promise<PedidoDaMesa[]> {
+  return chamar('/device/orders', { headers: { 'X-Device-Token': codigo } })
+}
+
+export function chamarEmpregado(
+  codigo: string,
+  tipo: TipoDeChamada,
+): Promise<unknown> {
+  return chamar('/device/calls', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Device-Token': codigo,
+    },
+    body: JSON.stringify({ kind: tipo }),
   })
 }
