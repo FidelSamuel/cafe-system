@@ -9,8 +9,12 @@ type Props = {
 }
 
 function CartaoItem({ item }: Props) {
-  const { idioma } = useIdioma()
+  const { idioma, textos } = useIdioma()
   const nome = nomeNoIdioma(item, idioma)
+  const descricao = item[`description_${idioma}`] || item.description_pt
+  const alergenios = item.allergens
+    .map((alergenio) => nomeNoIdioma(alergenio, idioma))
+    .join(', ')
   const [fotoFalhou, setFotoFalhou] = useState(false)
   const temFoto = item.image_url !== null && !fotoFalhou
 
@@ -33,6 +37,12 @@ function CartaoItem({ item }: Props) {
       </div>
       <div className={estilos.texto}>
         <h2 className={estilos.nome}>{nome}</h2>
+        {descricao && <p className={estilos.descricao}>{descricao}</p>}
+        {alergenios && (
+          <p className={estilos.alergenios}>
+            <strong>{textos.contem}:</strong> {alergenios}
+          </p>
+        )}
         <p className={estilos.preco}>{formatarPreco(item.price, idioma)}</p>
       </div>
     </li>

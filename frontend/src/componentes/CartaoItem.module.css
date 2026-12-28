@@ -33,6 +33,7 @@
 
 .texto {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
   padding: 18px 22px 22px;
@@ -43,7 +44,25 @@
   overflow-wrap: anywhere;
 }
 
+.descricao {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--cor-texto-suave);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.alergenios {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 .preco {
+  margin-top: auto;
+  padding-top: 4px;
   font-size: 18px;
   font-weight: 600;
 }

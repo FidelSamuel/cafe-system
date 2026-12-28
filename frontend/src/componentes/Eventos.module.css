@@ -48,6 +48,26 @@
   list-style: none;
 }
 
+.pontos {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ponto,
+.pontoAtual {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #cdb896;
+}
+
+.pontoAtual {
+  width: 28px;
+  background: var(--cor-destaque);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .lista {
     scroll-behavior: smooth;
