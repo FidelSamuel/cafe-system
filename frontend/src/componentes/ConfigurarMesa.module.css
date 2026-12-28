@@ -1,0 +1,51 @@
+.pagina {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding: 64px 24px;
+  overflow-y: auto;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  line-height: 1.5;
+}
+
+.rotulo {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.campo {
+  min-height: 56px;
+  padding: 0 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 18px;
+  background: white;
+  color: var(--cor-texto);
+}
+
+.problema {
+  color: var(--cor-destaque);
+  font-weight: 600;
+}
+
+.botao {
+  min-height: 60px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--cor-destaque);
+  color: var(--cor-creme);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

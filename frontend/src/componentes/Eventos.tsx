@@ -7,7 +7,7 @@ import estilos from './Eventos.module.css'
 
 function Eventos() {
   const { textos } = useIdioma()
-  const dados = useDados(buscarEventos)
+  const { dados } = useDados(buscarEventos)
   const eventos = dados.fase === 'pronto' ? dados.valor : []
   const [atual, setAtual] = useState(0)
   const lista = useRef<HTMLUListElement>(null)

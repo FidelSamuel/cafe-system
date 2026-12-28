@@ -3,10 +3,11 @@ import SeletorIdioma from './SeletorIdioma'
 import estilos from './Cabecalho.module.css'
 
 type Props = {
+  mesa: number | null
   aoEscolherIdioma: (idioma: Idioma) => void
 }
 
-function Cabecalho({ aoEscolherIdioma }: Props) {
+function Cabecalho({ mesa, aoEscolherIdioma }: Props) {
   const { textos } = useIdioma()
 
   return (
@@ -23,7 +24,10 @@ function Cabecalho({ aoEscolherIdioma }: Props) {
         <p className={estilos.nome}>Cantinho Gourmet da Silvana</p>
         <p className={estilos.lema}>{textos.lema}</p>
       </div>
-      <SeletorIdioma aoEscolher={aoEscolherIdioma} />
+      <div className={estilos.direita}>
+        {mesa !== null && <p className={estilos.mesa}>{textos.mesa(mesa)}</p>}
+        <SeletorIdioma aoEscolher={aoEscolherIdioma} />
+      </div>
     </header>
   )
 }

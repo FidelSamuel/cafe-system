@@ -9,6 +9,22 @@
   border-bottom: 1px solid var(--cor-borda);
 }
 
+.direita {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.mesa {
+  padding: 12px 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 24px;
+  background: white;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .logotipo {
   flex: none;
   width: 44px;

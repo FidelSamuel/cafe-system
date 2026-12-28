@@ -44,6 +44,30 @@ const pt = {
   retirado: (nome: string) => `${nome}: retirado`,
   desfazer: 'Desfazer',
   totalDoPedido: 'Total deste pedido',
+  mesa: (n: number) => `Mesa ${n}`,
+  configurarMesa: 'Configurar esta mesa',
+  configurarAjuda:
+    'Só para a equipa do café. Cole o código que o administrador gerou para a mesa.',
+  codigoDaMesa: 'Código da mesa',
+  codigoErrado: 'Este código não é válido. Peça um novo ao administrador.',
+  semLigacao: 'Sem ligação ao café. Verifique o Wi-Fi e tente de novo.',
+  guardarMesa: 'Guardar',
+  enviarPedido: 'Enviar pedido',
+  aEnviar: 'A enviar…',
+  pedidoEnviado: 'Pedido enviado',
+  balcaoRecebeu: 'O balcão já o recebeu.',
+  pedidoNumero: (n: number) => `Pedido n.º ${n}`,
+  total: 'Total',
+  continuarMenu: 'Continuar a ver o menu',
+  aindaNaoConfirmado: 'Pedido por confirmar',
+  aTentarDeNovo:
+    'A ligação falhou. Continuamos a tentar, e o pedido não sai em dobro.',
+  tentarAgora: 'Tentar agora',
+  itemEsgotado: 'Acabou de esgotar. Retire-o para enviar.',
+  recusaEsgotado: 'Um dos itens já não está disponível. O pedido não foi enviado.',
+  recusaMuitos:
+    'Esta mesa já tem vários pedidos à espera. Por favor, chame um empregado.',
+  recusaOutro: 'Não foi possível enviar. Por favor, chame um empregado.',
 }
 
 export type Textos = typeof pt
@@ -86,6 +110,30 @@ export const TEXTOS: Record<Idioma, Textos> = {
     retirado: (nome) => `${nome}: removed`,
     desfazer: 'Undo',
     totalDoPedido: 'Total for this order',
+    mesa: (n) => `Table ${n}`,
+    configurarMesa: 'Set up this table',
+    configurarAjuda:
+      'Café staff only. Paste the code the administrator created for this table.',
+    codigoDaMesa: 'Table code',
+    codigoErrado: 'This code is not valid. Ask the administrator for a new one.',
+    semLigacao: 'No connection to the café. Check the Wi-Fi and try again.',
+    guardarMesa: 'Save',
+    enviarPedido: 'Send order',
+    aEnviar: 'Sending…',
+    pedidoEnviado: 'Order sent',
+    balcaoRecebeu: 'The counter has received it.',
+    pedidoNumero: (n) => `Order no. ${n}`,
+    total: 'Total',
+    continuarMenu: 'Keep browsing the menu',
+    aindaNaoConfirmado: 'Order not confirmed yet',
+    aTentarDeNovo:
+      'The connection failed. We keep trying, and your order will not be duplicated.',
+    tentarAgora: 'Try now',
+    itemEsgotado: 'Just sold out. Remove it to send your order.',
+    recusaEsgotado: 'One of the items is no longer available. The order was not sent.',
+    recusaMuitos:
+      'This table already has several orders waiting. Please call a member of staff.',
+    recusaOutro: 'The order could not be sent. Please call a member of staff.',
   },
   es: {
     lema: 'Dulces y salados',
@@ -123,6 +171,31 @@ export const TEXTOS: Record<Idioma, Textos> = {
     retirado: (nome) => `${nome}: retirado`,
     desfazer: 'Deshacer',
     totalDoPedido: 'Total de este pedido',
+    mesa: (n) => `Mesa ${n}`,
+    configurarMesa: 'Configurar esta mesa',
+    configurarAjuda:
+      'Solo para el equipo del café. Pegue el código que el administrador creó para la mesa.',
+    codigoDaMesa: 'Código de la mesa',
+    codigoErrado: 'Este código no es válido. Pida uno nuevo al administrador.',
+    semLigacao: 'Sin conexión con el café. Compruebe el wifi e inténtelo de nuevo.',
+    guardarMesa: 'Guardar',
+    enviarPedido: 'Enviar pedido',
+    aEnviar: 'Enviando…',
+    pedidoEnviado: 'Pedido enviado',
+    balcaoRecebeu: 'La barra ya lo ha recibido.',
+    pedidoNumero: (n) => `Pedido n.º ${n}`,
+    total: 'Total',
+    continuarMenu: 'Seguir viendo la carta',
+    aindaNaoConfirmado: 'Pedido sin confirmar',
+    aTentarDeNovo:
+      'La conexión ha fallado. Seguimos intentándolo, y el pedido no se duplicará.',
+    tentarAgora: 'Intentar ahora',
+    itemEsgotado: 'Se acaba de agotar. Retírelo para enviar el pedido.',
+    recusaEsgotado:
+      'Uno de los productos ya no está disponible. El pedido no se ha enviado.',
+    recusaMuitos:
+      'Esta mesa ya tiene varios pedidos en espera. Por favor, llame a un camarero.',
+    recusaOutro: 'No se ha podido enviar. Por favor, llame a un camarero.',
   },
 }
 

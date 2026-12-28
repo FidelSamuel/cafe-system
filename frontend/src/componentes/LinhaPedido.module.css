@@ -25,6 +25,11 @@
   font-weight: 600;
 }
 
+.esgotado {
+  color: var(--cor-destaque);
+  font-weight: 600;
+}
+
 .abrirNota {
   min-width: 0;
   min-height: 48px;

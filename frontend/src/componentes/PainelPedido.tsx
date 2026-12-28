@@ -2,6 +2,9 @@ import { useEffect, useState, type Dispatch } from 'react'
 import { formatarPreco } from '../formatar'
 import { nomeNoIdioma, useIdioma } from '../idioma'
 import { somarPrecos, type Acao, type Linha } from '../pedido'
+import type { Envio, Recusa } from '../useEnvio'
+import { useToqueSeguro } from '../useToqueSeguro'
+import EstadoDoEnvio from './EstadoDoEnvio'
 import LinhaPedido from './LinhaPedido'
 import estilos from './PainelPedido.module.css'
 
@@ -9,12 +12,27 @@ const TEMPO_PARA_DESFAZER = 8_000
 
 type Props = {
   linhas: Linha[]
+  esgotados: Set<number>
+  envio: Envio
   mudar: Dispatch<Acao>
+  aoEnviar: () => void
+  aoRepetir: () => void
+  aoAcabar: () => void
   aoFechar: () => void
 }
 
-function PainelPedido({ linhas, mudar, aoFechar }: Props) {
+function PainelPedido({
+  linhas,
+  esgotados,
+  envio,
+  mudar,
+  aoEnviar,
+  aoRepetir,
+  aoAcabar,
+  aoFechar,
+}: Props) {
   const { idioma, textos } = useIdioma()
+  const seguro = useToqueSeguro(envio.fase)
   const [retirada, setRetirada] = useState<{
     linha: Linha
     indice: number
@@ -35,11 +53,23 @@ function PainelPedido({ linhas, mudar, aoFechar }: Props) {
     setRetirada({ linha, indice })
   }
 
+  function enviar() {
+    setRetirada(null)
+    aoEnviar()
+  }
+
   function desfazer() {
     if (retirada === null) return
     mudar({ tipo: 'repor', ...retirada })
     setRetirada(null)
   }
+
+  const avisos: Record<Recusa, string> = {
+    esgotado: textos.recusaEsgotado,
+    muitos: textos.recusaMuitos,
+    outro: textos.recusaOutro,
+  }
+  const temEsgotado = linhas.some((linha) => esgotados.has(linha.item.id))
 
   return (
     <aside className={estilos.painel} aria-labelledby="titulo-pedido">
@@ -57,46 +87,73 @@ function PainelPedido({ linhas, mudar, aoFechar }: Props) {
         </button>
       </div>
 
-      {linhas.length === 0 ? (
-        <p className={estilos.vazio}>{textos.pedidoVazio}</p>
+      {envio.fase !== 'parado' ? (
+        <EstadoDoEnvio
+          envio={envio}
+          aoRepetir={aoRepetir}
+          aoContinuar={aoAcabar}
+        />
       ) : (
-        <ul className={estilos.linhas}>
-          {linhas.map((linha, indice) => (
-            <LinhaPedido
-              key={linha.item.id}
-              linha={linha}
-              aoMudarQuantidade={(quantidade) =>
-                mudarQuantidade(linha, indice, quantidade)
-              }
-              aoMudarNota={(nota) =>
-                mudar({ tipo: 'nota', id: linha.item.id, nota })
-              }
-            />
-          ))}
-        </ul>
-      )}
+        <>
+          {linhas.length === 0 ? (
+            <p className={estilos.vazio}>{textos.pedidoVazio}</p>
+          ) : (
+            <ul className={estilos.linhas}>
+              {linhas.map((linha, indice) => (
+                <LinhaPedido
+                  key={linha.item.id}
+                  linha={linha}
+                  esgotado={esgotados.has(linha.item.id)}
+                  aoMudarQuantidade={(quantidade) =>
+                    mudarQuantidade(linha, indice, quantidade)
+                  }
+                  aoMudarNota={(nota) =>
+                    mudar({ tipo: 'nota', id: linha.item.id, nota })
+                  }
+                />
+              ))}
+            </ul>
+          )}
 
-      <div role="status">
-        {retirada && (
-          <div className={estilos.retirada}>
-            <span>
-              {textos.retirado(nomeNoIdioma(retirada.linha.item, idioma))}
-            </span>
+          <div role="status">
+            {retirada && (
+              <div className={estilos.retirada}>
+                <span>
+                  {textos.retirado(nomeNoIdioma(retirada.linha.item, idioma))}
+                </span>
+                <button
+                  type="button"
+                  className={estilos.desfazer}
+                  onClick={desfazer}
+                >
+                  {textos.desfazer}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {envio.recusa && (
+            <p className={estilos.recusa} role="alert">
+              {avisos[envio.recusa]}
+            </p>
+          )}
+
+          <div className={estilos.fundo}>
+            <div className={estilos.total}>
+              <span>{textos.totalDoPedido}</span>
+              <strong>{formatarPreco(somarPrecos(linhas), idioma)}</strong>
+            </div>
             <button
               type="button"
-              className={estilos.desfazer}
-              onClick={desfazer}
+              className={estilos.enviar}
+              disabled={linhas.length === 0 || temEsgotado}
+              onClick={() => seguro(enviar)}
             >
-              {textos.desfazer}
+              {textos.enviarPedido}
             </button>
           </div>
-        )}
-      </div>
-
-      <div className={estilos.total}>
-        <span>{textos.totalDoPedido}</span>
-        <strong>{formatarPreco(somarPrecos(linhas), idioma)}</strong>
-      </div>
+        </>
+      )}
     </aside>
   )
 }

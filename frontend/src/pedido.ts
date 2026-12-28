@@ -17,6 +17,8 @@ export type Acao =
   | { tipo: 'nota'; id: number; nota: string }
   | { tipo: 'retirar'; id: number }
   | { tipo: 'repor'; linha: Linha; indice: number }
+  | { tipo: 'esvaziar' }
+  | { tipo: 'devolver'; linhas: Linha[] }
 
 export function mudarPedido(linhas: Linha[], acao: Acao): Linha[] {
   switch (acao.tipo) {
@@ -52,6 +54,16 @@ export function mudarPedido(linhas: Linha[], acao: Acao): Linha[] {
       const jaVoltou = linhas.some((l) => l.item.id === acao.linha.item.id)
       if (jaVoltou) return linhas
       return linhas.toSpliced(acao.indice, 0, acao.linha)
+    }
+    case 'esvaziar':
+      return []
+    case 'devolver': {
+      // O pedido foi recusado: as linhas voltam, à frente do que entrou depois.
+      const devolvidas = new Set(acao.linhas.map((l) => l.item.id))
+      return [
+        ...acao.linhas,
+        ...linhas.filter((l) => !devolvidas.has(l.item.id)),
+      ]
     }
   }
 }

@@ -10,8 +10,9 @@ export type Dados<T> =
 
 // Carrega ao abrir, volta a tentar se falhar e atualiza de minuto a minuto.
 // "buscar" tem de ser sempre a mesma função (definida fora do componente).
-export function useDados<T>(buscar: () => Promise<T>): Dados<T> {
+export function useDados<T>(buscar: () => Promise<T>) {
   const [dados, setDados] = useState<Dados<T>>({ fase: 'a carregar' })
+  const [vez, setVez] = useState(0)
 
   useEffect(() => {
     let ativo = true
@@ -40,7 +41,7 @@ export function useDados<T>(buscar: () => Promise<T>): Dados<T> {
       ativo = false
       window.clearTimeout(relogio)
     }
-  }, [buscar])
+  }, [buscar, vez])
 
-  return dados
+  return { dados, recarregar: () => setVez((v) => v + 1) }
 }

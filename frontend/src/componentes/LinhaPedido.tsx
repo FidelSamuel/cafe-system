@@ -7,11 +7,17 @@ import Quantidade from './Quantidade'
 
 type Props = {
   linha: Linha
+  esgotado: boolean
   aoMudarQuantidade: (quantidade: number) => void
   aoMudarNota: (nota: string) => void
 }
 
-function LinhaPedido({ linha, aoMudarQuantidade, aoMudarNota }: Props) {
+function LinhaPedido({
+  linha,
+  esgotado,
+  aoMudarQuantidade,
+  aoMudarNota,
+}: Props) {
   const { idioma, textos } = useIdioma()
   const [aEditar, setAEditar] = useState(false)
   const nome = nomeNoIdioma(linha.item, idioma)
@@ -29,6 +35,7 @@ function LinhaPedido({ linha, aoMudarQuantidade, aoMudarNota }: Props) {
           {formatarPreco(somarPrecos([linha]), idioma)}
         </span>
       </div>
+      {esgotado && <p className={estilos.esgotado}>{textos.itemEsgotado}</p>}
       <div className={estilos.baixo}>
         {aEditar ? (
           <textarea

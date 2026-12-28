@@ -42,18 +42,72 @@ export type Evento = {
   image_url: string | null
 }
 
-async function buscar<T>(caminho: string): Promise<T> {
-  const resposta = await fetch(`${API_URL}${caminho}`)
+export type LinhaEnviada = {
+  menu_item_id: number
+  quantity: number
+  notes: string | null
+}
+
+export type PedidoDaMesa = {
+  id: number
+  order_number: string
+  status: string
+  created_at: string
+  total: string
+}
+
+export type Conta = {
+  table_number: number
+  total_due: string
+  open_orders: number
+}
+
+// A API respondeu, mas recusou. Sem resposta nenhuma, o erro é de outro tipo.
+export class ErroDaApi extends Error {
+  readonly estado: number
+
+  constructor(estado: number) {
+    super(`A API respondeu ${estado}`)
+    this.estado = estado
+  }
+}
+
+const TEMPO_MAXIMO = 10_000
+
+async function chamar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  const resposta = await fetch(`${API_URL}${caminho}`, {
+    ...opcoes,
+    signal: AbortSignal.timeout(TEMPO_MAXIMO),
+  })
   if (!resposta.ok) {
-    throw new Error(`A API respondeu ${resposta.status}`)
+    throw new ErroDaApi(resposta.status)
   }
   return resposta.json()
 }
 
 export function buscarCardapio(): Promise<ItemCardapio[]> {
-  return buscar('/public/menu')
+  return chamar('/public/menu')
 }
 
 export function buscarEventos(): Promise<Evento[]> {
-  return buscar('/public/events?range=month')
+  return chamar('/public/events?range=month')
+}
+
+export function buscarConta(codigo: string): Promise<Conta> {
+  return chamar('/device/bill', { headers: { 'X-Device-Token': codigo } })
+}
+
+export function enviarPedido(
+  codigo: string,
+  chave: string,
+  linhas: LinhaEnviada[],
+): Promise<PedidoDaMesa> {
+  return chamar('/device/orders', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Device-Token': codigo,
+    },
+    body: JSON.stringify({ client_key: chave, items: linhas }),
+  })
 }
