@@ -58,14 +58,15 @@
   list-style: none;
 }
 
-@media (max-width: 900px) {
+/* Mede o espaço do menu, não o da tela: com o painel aberto passa a 2 colunas. */
+@container (max-width: 900px) {
   .grelha {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 }
 
-@media (max-width: 560px) {
+@container (max-width: 560px) {
   .grelha {
     grid-template-columns: minmax(0, 1fr);
   }

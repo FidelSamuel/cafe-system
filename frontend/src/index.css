@@ -44,6 +44,12 @@ p {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
 }

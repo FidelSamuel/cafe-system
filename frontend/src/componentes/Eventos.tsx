@@ -1,20 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { buscarEventos, type Evento } from '../api'
+import { useRef, useState } from 'react'
+import { buscarEventos } from '../api'
 import { useIdioma } from '../idioma'
+import { useDados } from '../useDados'
 import CartaoEvento from './CartaoEvento'
 import estilos from './Eventos.module.css'
 
 function Eventos() {
   const { textos } = useIdioma()
-  const [eventos, setEventos] = useState<Evento[]>([])
+  const dados = useDados(buscarEventos)
+  const eventos = dados.fase === 'pronto' ? dados.valor : []
   const [atual, setAtual] = useState(0)
   const lista = useRef<HTMLUListElement>(null)
-
-  useEffect(() => {
-    buscarEventos()
-      .then(setEventos)
-      .catch((erro) => console.error(erro))
-  }, [])
 
   function mover(direcao: 1 | -1) {
     const elemento = lista.current

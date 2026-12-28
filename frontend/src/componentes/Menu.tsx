@@ -8,9 +8,11 @@ import estilos from './Menu.module.css'
 
 type Props = {
   itens: ItemCardapio[]
+  aoAbrir: (item: ItemCardapio) => void
+  aoAdicionar: (item: ItemCardapio) => void
 }
 
-function Menu({ itens }: Props) {
+function Menu({ itens, aoAbrir, aoAdicionar }: Props) {
   const { idioma, textos } = useIdioma()
   const [escolha, setEscolha] = useState<Escolha>('tudo')
   const [busca, setBusca] = useState('')
@@ -58,7 +60,12 @@ function Menu({ itens }: Props) {
       ) : (
         <ul className={estilos.grelha}>
           {visiveis.map((item) => (
-            <CartaoItem key={item.id} item={item} />
+            <CartaoItem
+              key={item.id}
+              item={item}
+              aoAbrir={aoAbrir}
+              aoAdicionar={aoAdicionar}
+            />
           ))}
         </ul>
       )}

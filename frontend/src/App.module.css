@@ -1,8 +1,68 @@
-.conteudo {
-  padding: 28px 32px;
+.ecra {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
 }
 
-.aviso {
+.corpo {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.esquerda {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.conteudo {
+  flex: 1;
+  min-height: 0;
+  padding: 28px 32px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.mensagem {
   margin-top: 12px;
   color: var(--cor-texto-suave);
+}
+
+/* Não se vê, mas é lido em voz alta a quem usa leitor de ecrã. */
+.soLeitorDeEcra {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.barra {
+  flex: none;
+  padding: 14px 32px;
+  border-top: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.verPedido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--cor-destaque);
+  color: var(--cor-creme);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
 }

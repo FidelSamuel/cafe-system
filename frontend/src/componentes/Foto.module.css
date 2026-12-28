@@ -1,0 +1,14 @@
+.foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.inicial {
+  color: var(--cor-dourado);
+  font-family: var(--fonte-titulo);
+  font-size: 88px;
+  line-height: 1;
+}
