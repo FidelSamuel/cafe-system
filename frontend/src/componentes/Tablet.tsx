@@ -2,9 +2,11 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import {
   buscarCardapio,
   buscarConta,
+  buscarPedidos,
   ErroDaApi,
   type ItemCardapio,
 } from '../api'
+import { lerEnvio } from '../envioGuardado'
 import { formatarPreco } from '../formatar'
 import { nomeNoIdioma, useIdioma, type Idioma } from '../idioma'
 import { contarItens, mudarPedido, somarPrecos, type Linha } from '../pedido'
@@ -14,7 +16,7 @@ import { useEnvio } from '../useEnvio'
 import { useToqueSeguro } from '../useToqueSeguro'
 import BotaoChamar from './BotaoChamar'
 import Cabecalho from './Cabecalho'
-import Conta from './Conta'
+import Conta, { type Mesa } from './Conta'
 import DetalheItem from './DetalheItem'
 import EstadoDoEnvio from './EstadoDoEnvio'
 import Eventos from './Eventos'
@@ -24,6 +26,7 @@ import PainelPedido, { type Aba } from './PainelPedido'
 import estilos from './Tablet.module.css'
 
 const TEMPO_DO_AVISO = 2_500
+const ATUALIZAR_CONTA = 15_000
 
 type Props = {
   codigo: string
@@ -35,20 +38,30 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
   const { idioma, textos } = useIdioma()
   const [escolhidas, mudar] = useReducer(mudarPedido, [])
   const [aberto, setAberto] = useState<ItemCardapio | null>(null)
-  const [aba, setAba] = useState<Aba | null>(null)
+  // Se ficou um envio por confirmar, o tablet abre logo a mostrá-lo.
+  const [aba, setAba] = useState<Aba | null>(() =>
+    lerEnvio(codigo) ? 'novo' : null,
+  )
   const [aviso, setAviso] = useState<{ item: ItemCardapio } | null>(null)
 
   const { dados: cardapio, recarregar } = useDados(buscarCardapio)
 
-  const buscarMesa = useCallback(async () => {
+  const buscarMesa = useCallback(async (): Promise<Mesa> => {
     try {
-      return await buscarConta(codigo)
+      const [conta, pedidos] = await Promise.all([
+        buscarConta(codigo),
+        buscarPedidos(codigo),
+      ])
+      return { numero: conta.table_number, total: conta.total_due, pedidos }
     } catch (erro) {
       if (erro instanceof ErroDaApi && erro.estado === 401) aoPerderCodigo()
       throw erro
     }
   }, [codigo, aoPerderCodigo])
-  const { dados: conta, recarregar: recarregarMesa } = useDados(buscarMesa)
+  const { dados: mesa, recarregar: recarregarMesa } = useDados(
+    buscarMesa,
+    ATUALIZAR_CONTA,
+  )
 
   const ajuda = useChamada(codigo, 'assist', aoPerderCodigo)
   const pedidoDaConta = useChamada(codigo, 'bill', aoPerderCodigo)
@@ -96,6 +109,7 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
 
   function irPara(nova: Aba | null) {
     setAba(nova)
+    if (nova === 'conta') recarregarMesa()
     if (envio.fase === 'enviado') acabar()
   }
 
@@ -109,7 +123,7 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
   return (
     <>
       <Cabecalho
-        mesa={conta.fase === 'pronto' ? conta.valor.table_number : null}
+        mesa={mesa.fase === 'pronto' ? mesa.valor.numero : null}
         aoEscolherIdioma={aoEscolherIdioma}
       />
 
@@ -166,18 +180,17 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
           <PainelPedido
             aba={aba}
             porEnviar={contarItens(linhas)}
-            porPagar={conta.fase === 'pronto' ? conta.valor.open_orders : 0}
+            porPagar={mesa.fase === 'pronto' ? mesa.valor.pedidos.length : 0}
             aoMudarAba={irPara}
             aoFechar={() => irPara(null)}
           >
             {aba === 'conta' && (
               <Conta
-                codigo={codigo}
+                dados={mesa}
                 itens={porId}
                 chamada={pedidoDaConta.chamada}
                 aoPedirConta={pedidoDaConta.chamar}
                 aoVerMenu={() => irPara(null)}
-                aoPerderCodigo={aoPerderCodigo}
               />
             )}
             {aba === 'novo' && envio.fase !== 'parado' && (

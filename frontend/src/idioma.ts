@@ -90,6 +90,10 @@ const pt = {
   jaChamamos: 'Já chamámos o empregado',
   levaAConta: 'Leva a conta à sua mesa assim que puder.',
   pagamentoNoEmpregado: 'O pagamento é feito com o empregado.',
+  aindaAi: 'Ainda está aí?',
+  aindaAiAjuda:
+    'Se ninguém responder, o que escolheu e não enviou será apagado. Os pedidos enviados ficam na conta.',
+  continuar: 'Sim, continuar',
 }
 
 export type Textos = typeof pt
@@ -178,6 +182,10 @@ export const TEXTOS: Record<Idioma, Textos> = {
     jaChamamos: 'The waiter has been called',
     levaAConta: 'They will bring the bill to your table as soon as possible.',
     pagamentoNoEmpregado: 'You pay the waiter directly.',
+    aindaAi: 'Are you still there?',
+    aindaAiAjuda:
+      'If nobody answers, anything you chose but did not send will be cleared. Sent orders stay on the bill.',
+    continuar: 'Yes, continue',
   },
   es: {
     lema: 'Dulces y salados',
@@ -262,6 +270,10 @@ export const TEXTOS: Record<Idioma, Textos> = {
     jaChamamos: 'Ya hemos avisado al camarero',
     levaAConta: 'Le llevará la cuenta a la mesa en cuanto pueda.',
     pagamentoNoEmpregado: 'El pago se hace con el camarero.',
+    aindaAi: '¿Sigue ahí?',
+    aindaAiAjuda:
+      'Si nadie responde, se borrará lo que eligió y no envió. Los pedidos enviados siguen en la cuenta.',
+    continuar: 'Sí, continuar',
   },
 }
 

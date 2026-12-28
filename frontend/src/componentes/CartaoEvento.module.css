@@ -1,4 +1,5 @@
 .cartao {
+  position: relative;
   display: flex;
   flex: 0 0 min(760px, 86%);
   min-height: 160px;
@@ -36,6 +37,32 @@
 .titulo {
   font-size: 36px;
   overflow-wrap: anywhere;
+}
+
+/* Como nos itens do menu: o botão do nome cobre o cartão inteiro. */
+.abrir {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.abrir::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+}
+
+.abrir:focus-visible {
+  outline: none;
+}
+
+.cartao:has(.abrir:focus-visible) {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: -5px;
 }
 
 .descricao {

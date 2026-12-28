@@ -1,0 +1,33 @@
+.janela {
+  width: min(480px, calc(100% - 40px));
+  padding: 40px 32px 32px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.janela::backdrop {
+  background: rgb(43 26 16 / 60%);
+}
+
+.titulo {
+  margin-bottom: 12px;
+  font-size: 44px;
+}
+
+.botao {
+  width: 100%;
+  min-height: 60px;
+  margin-top: 28px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--cor-destaque);
+  color: var(--cor-creme);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}

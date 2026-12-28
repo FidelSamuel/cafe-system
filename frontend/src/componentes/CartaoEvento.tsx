@@ -6,9 +6,10 @@ import estilos from './CartaoEvento.module.css'
 
 type Props = {
   evento: Evento
+  aoAbrir: () => void
 }
 
-function CartaoEvento({ evento }: Props) {
+function CartaoEvento({ evento, aoAbrir }: Props) {
   const { idioma } = useIdioma()
   const [fotoFalhou, setFotoFalhou] = useState(false)
   const titulo = evento[`title_${idioma}`] || evento.title_pt
@@ -20,7 +21,11 @@ function CartaoEvento({ evento }: Props) {
         <p className={estilos.quando}>
           {formatarQuando(evento.event_date, evento.event_time, idioma)}
         </p>
-        <h3 className={estilos.titulo}>{titulo}</h3>
+        <h3 className={estilos.titulo}>
+          <button type="button" className={estilos.abrir} onClick={aoAbrir}>
+            {titulo}
+          </button>
+        </h3>
         <p className={estilos.descricao}>
           {descricao || formatarDiaDaSemana(evento.event_date, idioma)}
         </p>

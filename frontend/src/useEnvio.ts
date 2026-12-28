@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { enviarPedido, ErroDaApi, type PedidoDaMesa } from './api'
+import { esquecerEnvio, guardarEnvio, lerEnvio } from './envioGuardado'
 import type { Linha } from './pedido'
 
 const TENTAR_DE_NOVO = 5_000
@@ -25,12 +26,18 @@ export function useEnvio({
   aoRecusar,
   aoPerderCodigo,
 }: Opcoes) {
-  const [envio, setEnvio] = useState<Envio>({ fase: 'parado', recusa: null })
+  const [envio, setEnvio] = useState<Envio>(() => {
+    const guardado = lerEnvio(codigo)
+    return guardado
+      ? { fase: 'sem ligação', chave: guardado.chave, linhas: guardado.linhas }
+      : { fase: 'parado', recusa: null }
+  })
 
   async function tentar(chave: string, linhas: Linha[]) {
     setEnvio({ fase: 'a enviar', chave, linhas })
+    let pedido: PedidoDaMesa
     try {
-      const pedido = await enviarPedido(
+      pedido = await enviarPedido(
         codigo,
         chave,
         linhas.map((linha) => ({
@@ -39,8 +46,6 @@ export function useEnvio({
           notes: linha.nota || null,
         })),
       )
-      setEnvio({ fase: 'enviado', pedido, linhas })
-      aoConfirmar()
     } catch (erro) {
       console.error(erro)
       if (!(erro instanceof ErroDaApi) || erro.estado >= 500) {
@@ -49,6 +54,7 @@ export function useEnvio({
         setEnvio({ fase: 'sem ligação', chave, linhas })
         return
       }
+      esquecerEnvio()
       if (erro.estado === 401) {
         aoPerderCodigo()
         return
@@ -61,7 +67,12 @@ export function useEnvio({
             : 'outro'
       setEnvio({ fase: 'parado', recusa })
       aoRecusar(linhas, recusa)
+      return
     }
+    // Fora do try: um erro nosso daqui em diante não pode parecer falta de rede.
+    esquecerEnvio()
+    setEnvio({ fase: 'enviado', pedido, linhas })
+    aoConfirmar()
   }
 
   useEffect(() => {
@@ -75,7 +86,11 @@ export function useEnvio({
 
   return {
     envio,
-    enviar: (linhas: Linha[]) => tentar(crypto.randomUUID(), linhas),
+    enviar: (linhas: Linha[]) => {
+      const chave = crypto.randomUUID()
+      guardarEnvio({ codigo, chave, linhas, quando: Date.now() })
+      tentar(chave, linhas)
+    },
     repetir: () => {
       if (envio.fase === 'sem ligação') tentar(envio.chave, envio.linhas)
     },

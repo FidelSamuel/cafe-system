@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ItemCardapio } from '../api'
 import { formatarPreco } from '../formatar'
 import { nomeNoIdioma, useIdioma } from '../idioma'
 import { MAXIMO_NOTA, somarPrecos, type Linha } from '../pedido'
 import estilos from './DetalheItem.module.css'
 import Foto from './Foto'
+import Janela from './Janela'
 import Quantidade from './Quantidade'
 
 type Props = {
@@ -16,35 +17,15 @@ type Props = {
 
 function DetalheItem({ item, linha, aoFechar, aoGuardar }: Props) {
   const { idioma, textos } = useIdioma()
-  const janela = useRef<HTMLDialogElement>(null)
   const [quantidade, setQuantidade] = useState(linha?.quantidade ?? 1)
   const [nota, setNota] = useState(linha?.nota ?? '')
-
-  useEffect(() => {
-    janela.current?.showModal()
-  }, [])
 
   const nome = nomeNoIdioma(item, idioma)
   const descricao = item[`description_${idioma}`] || item.description_pt
   const nova = { item, quantidade, nota: nota.trim() }
 
   return (
-    <dialog
-      ref={janela}
-      className={estilos.janela}
-      aria-labelledby="nome-do-item"
-      onClose={aoFechar}
-    >
-      <div className={estilos.topo}>
-        <button
-          type="button"
-          className={estilos.voltar}
-          onClick={() => janela.current?.close()}
-        >
-          ‹ {textos.voltar}
-        </button>
-      </div>
-
+    <Janela idDoTitulo="nome-do-item" aoFechar={aoFechar}>
       <div className={estilos.corpo}>
         <div className={estilos.moldura}>
           <Foto endereco={item.image_url} nome={nome} />
@@ -98,7 +79,7 @@ function DetalheItem({ item, linha, aoFechar, aoGuardar }: Props) {
           </div>
         </div>
       </div>
-    </dialog>
+    </Janela>
   )
 }
 

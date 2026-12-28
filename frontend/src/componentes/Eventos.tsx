@@ -4,12 +4,14 @@ import { useIdioma } from '../idioma'
 import { useDados } from '../useDados'
 import CartaoEvento from './CartaoEvento'
 import estilos from './Eventos.module.css'
+import PaginaEventos from './PaginaEventos'
 
 function Eventos() {
   const { textos } = useIdioma()
   const { dados } = useDados(buscarEventos)
   const eventos = dados.fase === 'pronto' ? dados.valor : []
   const [atual, setAtual] = useState(0)
+  const [escolhido, setEscolhido] = useState<number | null>(null)
   const lista = useRef<HTMLUListElement>(null)
 
   function mover(direcao: 1 | -1) {
@@ -75,7 +77,11 @@ function Eventos() {
         onScroll={atualizarAtual}
       >
         {eventos.map((evento) => (
-          <CartaoEvento key={evento.id} evento={evento} />
+          <CartaoEvento
+            key={evento.id}
+            evento={evento}
+            aoAbrir={() => setEscolhido(evento.id)}
+          />
         ))}
       </ul>
       {eventos.length > 1 && (
@@ -87,6 +93,13 @@ function Eventos() {
             />
           ))}
         </div>
+      )}
+      {escolhido !== null && (
+        <PaginaEventos
+          eventos={eventos}
+          escolhido={escolhido}
+          aoFechar={() => setEscolhido(null)}
+        />
       )}
     </section>
   )

@@ -1,54 +1,35 @@
-import { useCallback } from 'react'
-import {
-  buscarConta,
-  buscarPedidos,
-  ErroDaApi,
-  type EstadoDoPedido,
-  type ItemCardapio,
-} from '../api'
+import type { EstadoDoPedido, ItemCardapio, PedidoDaMesa } from '../api'
 import { formatarHora, formatarPreco, numeroDoPedido } from '../formatar'
 import { nomeNoIdioma, useIdioma } from '../idioma'
 import { multiplicarPreco } from '../pedido'
 import type { Chamada } from '../useChamada'
-import { useDados } from '../useDados'
+import type { Dados } from '../useDados'
 import { useToqueSeguro } from '../useToqueSeguro'
 import estilos from './Conta.module.css'
 
-const ATUALIZAR_CONTA = 15_000
+export type Mesa = {
+  numero: number
+  total: string
+  pedidos: PedidoDaMesa[]
+}
 
 type Props = {
-  codigo: string
+  dados: Dados<Mesa>
   itens: Map<number, ItemCardapio>
   chamada: Chamada
   aoPedirConta: () => void
   aoVerMenu: () => void
-  aoPerderCodigo: () => void
 }
 
 function Conta({
-  codigo,
+  dados,
   itens,
   chamada,
   aoPedirConta,
   aoVerMenu,
-  aoPerderCodigo,
 }: Props) {
   const { idioma, textos } = useIdioma()
   const seguro = useToqueSeguro('conta')
-
-  const buscar = useCallback(async () => {
-    try {
-      const [pedidos, conta] = await Promise.all([
-        buscarPedidos(codigo),
-        buscarConta(codigo),
-      ])
-      return { pedidos, total: conta.total_due }
-    } catch (erro) {
-      if (erro instanceof ErroDaApi && erro.estado === 401) aoPerderCodigo()
-      throw erro
-    }
-  }, [codigo, aoPerderCodigo])
-  const { dados } = useDados(buscar, ATUALIZAR_CONTA)
 
   const estados: Record<EstadoDoPedido, string> = {
     pending: textos.estadoRecebido,
