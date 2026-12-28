@@ -124,7 +124,10 @@ def test_pedido_guarda_o_preco_e_o_custo_do_momento(api, conn):
 
     corpo = api.get(f"/orders/{pedido}").json()
     assert Decimal(corpo["total"]) == Decimal("4.40")
-    assert Decimal(corpo["items"][0]["unit_cost"]) == Decimal("0.02")
+    guardado = conn.execute(
+        "SELECT unit_cost FROM order_item WHERE order_id = %s", (corpo["id"],)
+    ).fetchone()[0]
+    assert guardado == Decimal("0.02")
 
 
 def test_pedido_com_estoque_insuficiente_deixa_o_saldo_negativo(api, conn):

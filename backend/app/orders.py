@@ -42,7 +42,6 @@ class OrderItemOut(BaseModel):
     name: str
     quantity: int
     unit_price: Decimal
-    unit_cost: Decimal | None = None
     notes: str | None = None
 
 
@@ -55,6 +54,7 @@ class OrderOut(BaseModel):
     notes: str | None = None
     stock_deducted: bool = False
     paid_at: datetime | None = None
+    created_at: datetime
     total: Decimal
     items: list[OrderItemOut] = []
 
@@ -62,14 +62,14 @@ class OrderOut(BaseModel):
 def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
     row = conn.execute(
         "SELECT id, order_number, table_number, status, payment_method, "
-        "notes, stock_deducted, paid_at "
+        "notes, stock_deducted, paid_at, created_at "
         "FROM customer_order WHERE id = %s",
         (order_id,),
     ).fetchone()
     if row is None:
         return None
     items = conn.execute(
-        "SELECT menu_item_id, name, quantity, unit_price, unit_cost, notes "
+        "SELECT menu_item_id, name, quantity, unit_price, notes "
         "FROM order_item WHERE order_id = %s ORDER BY id",
         (order_id,),
     ).fetchall()
@@ -85,6 +85,7 @@ def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
         notes=row[5],
         stock_deducted=row[6],
         paid_at=row[7],
+        created_at=row[8],
         total=total,
         items=[
             OrderItemOut(
@@ -92,8 +93,7 @@ def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
                 name=r[1],
                 quantity=r[2],
                 unit_price=r[3],
-                unit_cost=r[4],
-                notes=r[5],
+                notes=r[4],
             )
             for r in items
         ],

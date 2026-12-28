@@ -1,12 +1,21 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, TypeAlias
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.auth import require_admin
 from app.db import DbConn
-from app.orders import OrderIn, OrderItemIn, OrderOut, criar_pedido, get_order
+from app.orders import (
+    OrderIn,
+    OrderItemIn,
+    OrderItemOut,
+    OrderOut,
+    criar_pedido,
+    get_order,
+)
 from app.security import hash_token, new_token
 from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call
 
@@ -29,12 +38,37 @@ class DeviceOrderItemIn(BaseModel):
 class DeviceOrderIn(BaseModel):
     notes: str | None = Field(default=None, max_length=200)
     items: list[DeviceOrderItemIn] = Field(min_length=1, max_length=30)
+    client_key: UUID | None = None
+
+
+class DeviceOrderOut(BaseModel):
+    id: int
+    order_number: str
+    table_number: int
+    status: str
+    notes: str | None
+    created_at: datetime
+    total: Decimal
+    items: list[OrderItemOut]
 
 
 class BillOut(BaseModel):
     table_number: int
     total_due: Decimal
     open_orders: int
+
+
+def _para_cliente(pedido: OrderOut) -> DeviceOrderOut:
+    return DeviceOrderOut(
+        id=pedido.id,
+        order_number=pedido.order_number,
+        table_number=pedido.table_number,
+        status=pedido.status,
+        notes=pedido.notes,
+        created_at=pedido.created_at,
+        total=pedido.total,
+        items=pedido.items,
+    )
 
 
 def get_device_table(
@@ -90,11 +124,22 @@ def revoke_device_token(number: int, conn: DbConn):
     return Response(status_code=204)
 
 
-@router.post("/device/orders", status_code=201, response_model=OrderOut)
-def create_device_order(corpo: DeviceOrderIn, conn: DbConn, mesa: DeviceTable):
+@router.post("/device/orders", status_code=201, response_model=DeviceOrderOut)
+def create_device_order(
+    corpo: DeviceOrderIn, conn: DbConn, mesa: DeviceTable, response: Response
+):
     conn.execute(
         "SELECT 1 FROM cafe_table WHERE number = %s FOR UPDATE", (mesa,)
     ).fetchone()
+    if corpo.client_key is not None:
+        existente = conn.execute(
+            "SELECT id FROM customer_order "
+            "WHERE table_number = %s AND client_key = %s",
+            (mesa, corpo.client_key),
+        ).fetchone()
+        if existente is not None:
+            response.status_code = 200
+            return _para_cliente(get_order(existente[0], conn))
     pendentes = conn.execute(
         "SELECT count(*) FROM customer_order "
         "WHERE table_number = %s AND status = 'pending'",
@@ -121,16 +166,22 @@ def create_device_order(corpo: DeviceOrderIn, conn: DbConn, mesa: DeviceTable):
         ],
     )
     try:
-        return criar_pedido(pedido, conn)
+        criado = criar_pedido(pedido, conn)
     except HTTPException as erro:
         if erro.status_code == 409:
             raise HTTPException(
                 status_code=409, detail="Item indisponível no momento"
             )
         raise
+    if corpo.client_key is not None:
+        conn.execute(
+            "UPDATE customer_order SET client_key = %s WHERE id = %s",
+            (corpo.client_key, criado.id),
+        )
+    return _para_cliente(criado)
 
 
-@router.get("/device/orders", response_model=list[OrderOut])
+@router.get("/device/orders", response_model=list[DeviceOrderOut])
 def list_device_orders(conn: DbConn, mesa: DeviceTable):
     rows = conn.execute(
         "SELECT id FROM customer_order "
@@ -138,7 +189,7 @@ def list_device_orders(conn: DbConn, mesa: DeviceTable):
         "ORDER BY created_at DESC, id DESC",
         (mesa,),
     ).fetchall()
-    return [get_order(row[0], conn) for row in rows]
+    return [_para_cliente(get_order(row[0], conn)) for row in rows]
 
 
 @router.post("/device/calls", status_code=201, response_model=WaiterCallOut)
