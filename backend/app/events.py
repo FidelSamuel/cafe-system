@@ -2,10 +2,11 @@ from datetime import date, time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, StringConstraints
 
 from app.auth import require_admin
 from app.db import DbConn
+from app.photos import EnderecoDaFoto, conferir_foto
 
 router = APIRouter()
 
@@ -20,11 +21,6 @@ Descricao = Annotated[
     str | None,
     StringConstraints(strip_whitespace=True, max_length=1000),
 ]
-Imagem = Annotated[
-    str | None,
-    StringConstraints(max_length=500, pattern=r"^https?://\S+$"),
-]
-
 _COLUNAS = (
     "id, title_pt, title_en, title_es, "
     "description_pt, description_en, description_es, "
@@ -41,7 +37,7 @@ class EventIn(BaseModel):
     description_es: Descricao = None
     event_date: date
     event_time: time | None = None
-    image_url: Imagem = None
+    image_url: EnderecoDaFoto = None
     published: bool = True
 
 
@@ -117,6 +113,7 @@ def list_events(conn: DbConn):
     dependencies=[Depends(require_admin)],
 )
 def create_event(corpo: EventIn, conn: DbConn):
+    conferir_foto(conn, corpo.image_url)
     row = conn.execute(
         "INSERT INTO event (title_pt, title_en, title_es, "
         "description_pt, description_en, description_es, "
@@ -145,6 +142,7 @@ def create_event(corpo: EventIn, conn: DbConn):
     dependencies=[Depends(require_admin)],
 )
 def update_event(event_id: int, corpo: EventIn, conn: DbConn):
+    conferir_foto(conn, corpo.image_url)
     row = conn.execute(
         "UPDATE event SET title_pt = %s, title_en = %s, title_es = %s, "
         "description_pt = %s, description_en = %s, description_es = %s, "

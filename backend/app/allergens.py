@@ -38,31 +38,35 @@ def set_allergens(menu_item_id: int, corpo: AllergensIn, conn: DbConn):
     ).fetchone()
     if item is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
-
-    vistos = set()
-    for codigo in corpo.codes:
-        if codigo in vistos:
-            raise HTTPException(status_code=422, detail=f"Alérgeno repetido: {codigo}")
-        vistos.add(codigo)
-    existentes = {
-        r[0]
-        for r in conn.execute(
-            "SELECT code FROM allergen WHERE code = ANY(%s)", (list(corpo.codes),)
-        ).fetchall()
-    }
-    for codigo in corpo.codes:
-        if codigo not in existentes:
-            raise HTTPException(status_code=422, detail=f"Alérgeno inexistente: {codigo}")
-
-    conn.execute("DELETE FROM menu_item_allergen WHERE menu_item_id = %s", (menu_item_id,))
-    for codigo in sorted(corpo.codes):
-        conn.execute(
-            "INSERT INTO menu_item_allergen (menu_item_id, allergen_code) VALUES (%s, %s)",
-            (menu_item_id, codigo),
-        )
+    gravar_alergenos(conn, menu_item_id, corpo.codes)
     rows = conn.execute(
         "SELECT a.code, a.name_pt, a.name_en, a.name_es FROM menu_item_allergen m "
         "JOIN allergen a ON a.code = m.allergen_code WHERE m.menu_item_id = %s ORDER BY a.code",
         (menu_item_id,),
     ).fetchall()
     return [_para_alergeno(r) for r in rows]
+
+
+def gravar_alergenos(conn, menu_item_id: int, codes: list[str]) -> None:
+    """Troca a lista de alérgenos de um item já conferido."""
+    vistos = set()
+    for codigo in codes:
+        if codigo in vistos:
+            raise HTTPException(status_code=422, detail=f"Alérgeno repetido: {codigo}")
+        vistos.add(codigo)
+    existentes = {
+        r[0]
+        for r in conn.execute(
+            "SELECT code FROM allergen WHERE code = ANY(%s)", (codes,)
+        ).fetchall()
+    }
+    for codigo in codes:
+        if codigo not in existentes:
+            raise HTTPException(status_code=422, detail=f"Alérgeno inexistente: {codigo}")
+
+    conn.execute("DELETE FROM menu_item_allergen WHERE menu_item_id = %s", (menu_item_id,))
+    for codigo in sorted(codes):
+        conn.execute(
+            "INSERT INTO menu_item_allergen (menu_item_id, allergen_code) VALUES (%s, %s)",
+            (menu_item_id, codigo),
+        )

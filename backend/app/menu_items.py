@@ -2,25 +2,59 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, StringConstraints
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from app.auth import require_admin
+from app.allergens import gravar_alergenos
+from app.auth import AdminUser, require_admin
 from app.db import DbConn
+from app.photos import EnderecoDaFoto, conferir_foto
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
 
+def _vazio_e_nada(texto: str | None) -> str | None:
+    """Um campo deixado em branco no painel conta como "por traduzir"."""
+    return (texto or "").strip() or None
+
+
+NomeOpcional = Annotated[
+    str | None, Field(max_length=120), AfterValidator(_vazio_e_nada)
+]
+Descricao = Annotated[
+    str | None, Field(max_length=1000), AfterValidator(_vazio_e_nada)
+]
+Preco = Annotated[Decimal, Field(ge=0, max_digits=8, decimal_places=2)]
+
+
 class MenuItemIn(BaseModel):
-    name_pt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-    name_en: str | None = None
-    name_es: str | None = None
-    description_pt: str | None = None
-    description_en: str | None = None
-    description_es: str | None = None
+    name_pt: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
+    name_en: NomeOpcional = None
+    name_es: NomeOpcional = None
+    description_pt: Descricao = None
+    description_en: Descricao = None
+    description_es: Descricao = None
     category_id: int | None = None
-    price: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
+    price: Preco
     stock_mode: Literal["none", "on_demand", "batch"] = "none"
+    image_url: EnderecoDaFoto = None
+    allergens: list[str] = []
+
+
+class MenuItemEdit(MenuItemIn):
+    """Editar substitui tudo. Os campos que mais custam a perder são obrigatórios:
+    um pedido que se esqueça dos alérgenos é recusado, em vez de os apagar."""
+
+    category_id: int | None
+    stock_mode: Literal["none", "on_demand", "batch"]
+    image_url: EnderecoDaFoto
+    allergens: list[str]
+
+
+class PriceIn(BaseModel):
+    price: Preco
 
 
 class RecipeLineIn(BaseModel):
@@ -53,10 +87,12 @@ class MenuItemSummary(BaseModel):
     available: bool = True
     active: bool = True
     missing_recipe: bool = False
+    image_url: str | None = None
 
 
 class MenuItemOut(MenuItemSummary):
     recipe: list[RecipeLineOut] = []
+    allergens: list[str] = []
 
 
 def _buscar_receita(conn, menu_item_id: int) -> list[RecipeLineOut]:
@@ -88,18 +124,29 @@ def _montar_resumo(row) -> MenuItemSummary:
         available=row[11],
         active=row[12],
         missing_recipe=row[13],
+        image_url=row[14],
     )
 
 
-def _montar_item(row, recipe: list[RecipeLineOut]) -> MenuItemOut:
-    return MenuItemOut(**_montar_resumo(row).model_dump(), recipe=recipe)
+def _montar_item(conn, row) -> MenuItemOut:
+    resumo = _montar_resumo(row)
+    alergenos = conn.execute(
+        "SELECT allergen_code FROM menu_item_allergen "
+        "WHERE menu_item_id = %s ORDER BY allergen_code",
+        (resumo.id,),
+    ).fetchall()
+    return MenuItemOut(
+        **resumo.model_dump(),
+        recipe=_buscar_receita(conn, resumo.id),
+        allergens=[r[0] for r in alergenos],
+    )
 
 
 _COLUNAS = (
     "m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
     "m.description_en, m.description_es, m.category_id, m.price, "
     "m.stock_mode, m.stock_quantity, m.available, m.active, "
-    "s.missing_recipe"
+    "s.missing_recipe, m.image_url"
 )
 
 
@@ -114,12 +161,13 @@ def _buscar_linha(conn, menu_item_id: int):
 
 @router.post("/menu-items", status_code=201, response_model=MenuItemOut)
 def create_menu_item(item: MenuItemIn, conn: DbConn):
+    conferir_foto(conn, item.image_url)
     try:
         novo_id = conn.execute(
             "INSERT INTO menu_item "
             "(name_pt, name_en, name_es, description_pt, description_en, "
-            "description_es, category_id, price, stock_mode) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "description_es, category_id, price, stock_mode, image_url) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
             "RETURNING id",
             (
                 item.name_pt,
@@ -131,19 +179,22 @@ def create_menu_item(item: MenuItemIn, conn: DbConn):
                 item.category_id,
                 item.price,
                 item.stock_mode,
+                item.image_url,
             ),
         ).fetchone()[0]
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=422, detail="Categoria inexistente")
-    return _montar_item(_buscar_linha(conn, novo_id), [])
+    gravar_alergenos(conn, novo_id, item.allergens)
+    return _montar_item(conn, _buscar_linha(conn, novo_id))
 
 
 @router.get("/menu-items", response_model=list[MenuItemSummary])
-def list_menu_items(conn: DbConn):
+def list_menu_items(conn: DbConn, archived: bool = False):
     rows = conn.execute(
         f"SELECT {_COLUNAS} FROM menu_item m "
         "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
-        "WHERE m.active ORDER BY m.name_pt"
+        "WHERE m.active = %s ORDER BY m.name_pt, m.id",
+        (not archived,),
     ).fetchall()
     return [_montar_resumo(r) for r in rows]
 
@@ -153,7 +204,94 @@ def get_menu_item(menu_item_id: int, conn: DbConn):
     row = _buscar_linha(conn, menu_item_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
-    return _montar_item(row, _buscar_receita(conn, menu_item_id))
+    return _montar_item(conn, row)
+
+
+def _esvaziar_unidades(conn, menu_item_id: int, user_id: int) -> None:
+    """Só os itens feitos em lote têm unidades prontas. Ao deixar de o ser, o que
+    sobra sai por um movimento de ajuste, para o histórico explicar a diferença."""
+    sobra = conn.execute(
+        "SELECT stock_quantity FROM menu_item WHERE id = %s", (menu_item_id,)
+    ).fetchone()[0]
+    if sobra != 0:
+        conn.execute(
+            "INSERT INTO item_stock_movement "
+            "(menu_item_id, type, quantity, note, created_by) "
+            "VALUES (%s, 'ajuste', %s, 'O item deixou de ser feito em lote', %s)",
+            (menu_item_id, -sobra, user_id),
+        )
+
+
+@router.put("/menu-items/{menu_item_id}", response_model=MenuItemOut)
+def update_menu_item(
+    menu_item_id: int, item: MenuItemEdit, conn: DbConn, user: AdminUser
+):
+    existe = conn.execute(
+        "SELECT 1 FROM menu_item WHERE id = %s AND active FOR UPDATE",
+        (menu_item_id,),
+    ).fetchone()
+    if existe is None:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    conferir_foto(conn, item.image_url)
+    if item.stock_mode != "batch":
+        _esvaziar_unidades(conn, menu_item_id, user.id)
+    try:
+        conn.execute(
+            "UPDATE menu_item SET name_pt = %s, name_en = %s, name_es = %s, "
+            "description_pt = %s, description_en = %s, description_es = %s, "
+            "category_id = %s, price = %s, stock_mode = %s, image_url = %s "
+            "WHERE id = %s",
+            (
+                item.name_pt,
+                item.name_en,
+                item.name_es,
+                item.description_pt,
+                item.description_en,
+                item.description_es,
+                item.category_id,
+                item.price,
+                item.stock_mode,
+                item.image_url,
+                menu_item_id,
+            ),
+        )
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=422, detail="Categoria inexistente")
+    gravar_alergenos(conn, menu_item_id, item.allergens)
+    return _montar_item(conn, _buscar_linha(conn, menu_item_id))
+
+
+@router.patch("/menu-items/{menu_item_id}/price", response_model=MenuItemOut)
+def change_price(menu_item_id: int, corpo: PriceIn, conn: DbConn):
+    # Só o preço: mudar na lista não pode desfazer o que outra pessoa editou no item.
+    alterado = conn.execute(
+        "UPDATE menu_item SET price = %s WHERE id = %s AND active RETURNING id",
+        (corpo.price, menu_item_id),
+    ).fetchone()
+    if alterado is None:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    return _montar_item(conn, _buscar_linha(conn, menu_item_id))
+
+
+def _mudar_arquivo(conn, menu_item_id: int, active: bool) -> Response:
+    existe = conn.execute(
+        "UPDATE menu_item SET active = %s WHERE id = %s RETURNING id",
+        (active, menu_item_id),
+    ).fetchone()
+    if existe is None:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    return Response(status_code=204)
+
+
+@router.post("/menu-items/{menu_item_id}/archive", status_code=204)
+def archive_menu_item(menu_item_id: int, conn: DbConn):
+    # Esconde, não apaga: os pedidos antigos e as finanças continuam certos.
+    return _mudar_arquivo(conn, menu_item_id, active=False)
+
+
+@router.post("/menu-items/{menu_item_id}/restore", status_code=204)
+def restore_menu_item(menu_item_id: int, conn: DbConn):
+    return _mudar_arquivo(conn, menu_item_id, active=True)
 
 
 @router.put("/menu-items/{menu_item_id}/recipe", response_model=MenuItemOut)
@@ -196,7 +334,7 @@ def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
         )
 
     row = _buscar_linha(conn, menu_item_id)
-    return _montar_item(row, _buscar_receita(conn, menu_item_id))
+    return _montar_item(conn, row)
 
 
 class CategoryChangeIn(BaseModel):
@@ -223,4 +361,4 @@ def put_category(menu_item_id: int, body: CategoryChangeIn, conn: DbConn):
         (body.category_id, menu_item_id),
     )
     row = _buscar_linha(conn, menu_item_id)
-    return _montar_item(row, _buscar_receita(conn, menu_item_id))
+    return _montar_item(conn, row)
