@@ -19,11 +19,13 @@ class AvailabilityOut(BaseModel):
     image_url: str | None
     available: bool
     missing_recipe: bool
+    ready: int | None  # unidades prontas; None quando não se faz em fornadas
 
 
 _CONSULTA = (
     "SELECT m.id, m.name_pt, c.id, c.name_pt, m.image_url, "
-    "m.available, s.missing_recipe "
+    "m.available, s.missing_recipe, "
+    "CASE WHEN m.stock_mode = 'batch' THEN m.stock_quantity END "
     "FROM menu_item m "
     "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
     "LEFT JOIN category c ON c.id = m.category_id "
@@ -40,6 +42,7 @@ def _montar(row) -> AvailabilityOut:
         image_url=row[4],
         available=row[5],
         missing_recipe=row[6],
+        ready=row[7],
     )
 
 

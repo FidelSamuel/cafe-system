@@ -77,7 +77,9 @@ class RecipeLineIn(BaseModel):
 
 
 class RecipeIn(BaseModel):
-    lines: list[RecipeLineIn] = []
+    # As quantidades são para "recipe_yield" unidades, como se escreve na cozinha.
+    recipe_yield: int = Field(default=1, ge=1, le=1000)
+    lines: list[RecipeLineIn] = Field(default=[], max_length=100)
 
 
 class RecipeLineOut(BaseModel):
@@ -108,13 +110,15 @@ class MenuItemSummary(BaseModel):
 
 class MenuItemOut(MenuItemSummary):
     recipe: list[RecipeLineOut] = []
+    recipe_yield: int = 1
     allergens: list[str] = []
 
 
 def _buscar_receita(conn, menu_item_id: int) -> list[RecipeLineOut]:
     rows = conn.execute(
-        "SELECT r.ingredient_id, i.name, r.quantity "
+        "SELECT r.ingredient_id, i.name, (r.quantity * m.recipe_yield)::NUMERIC(12,3) "
         "FROM recipe_item r JOIN ingredient i ON i.id = r.ingredient_id "
+        "JOIN menu_item m ON m.id = r.menu_item_id "
         "WHERE r.menu_item_id = %s ORDER BY r.ingredient_id",
         (menu_item_id,),
     ).fetchall()
@@ -153,8 +157,12 @@ def _montar_item(conn, row) -> MenuItemOut:
         "WHERE menu_item_id = %s ORDER BY allergen_code",
         (resumo.id,),
     ).fetchall()
+    rende = conn.execute(
+        "SELECT recipe_yield FROM menu_item WHERE id = %s", (resumo.id,)
+    ).fetchone()[0]
     return MenuItemOut(
         **resumo.model_dump(),
+        recipe_yield=rende,
         recipe=_buscar_receita(conn, resumo.id),
         allergens=[r[0] for r in alergenos],
     )
@@ -326,7 +334,7 @@ def restore_menu_item(menu_item_id: int, conn: DbConn):
 @router.put("/menu-items/{menu_item_id}/recipe", response_model=MenuItemOut)
 def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
     item = conn.execute(
-        "SELECT stock_mode FROM menu_item WHERE id = %s AND active",
+        "SELECT stock_mode FROM menu_item WHERE id = %s AND active FOR UPDATE",
         (menu_item_id,),
     ).fetchone()
     if item is None:
@@ -352,14 +360,26 @@ def put_recipe(menu_item_id: int, recipe: RecipeIn, conn: DbConn):
                 detail=f"Ingrediente {ingredient_id} não encontrado",
             )
 
+    por_unidade = [
+        (linha.quantity / recipe.recipe_yield).quantize(Decimal("0.000001"))
+        for linha in recipe.lines
+    ]
+    if any(quantidade == 0 for quantidade in por_unidade):
+        raise HTTPException(
+            status_code=422, detail="Quantidade pequena demais para tantas unidades"
+        )
+    conn.execute(
+        "UPDATE menu_item SET recipe_yield = %s WHERE id = %s",
+        (recipe.recipe_yield, menu_item_id),
+    )
     conn.execute(
         "DELETE FROM recipe_item WHERE menu_item_id = %s", (menu_item_id,)
     )
-    for linha in recipe.lines:
+    for linha, quantidade in zip(recipe.lines, por_unidade):
         conn.execute(
             "INSERT INTO recipe_item (menu_item_id, ingredient_id, quantity) "
             "VALUES (%s, %s, %s)",
-            (menu_item_id, linha.ingredient_id, linha.quantity),
+            (menu_item_id, linha.ingredient_id, quantidade),
         )
 
     row = _buscar_linha(conn, menu_item_id)

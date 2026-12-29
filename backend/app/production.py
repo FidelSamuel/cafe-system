@@ -4,10 +4,10 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import AdminUser, require_admin
+from app.auth import StaffUser, require_staff
 from app.db import DbConn
 
-router = APIRouter(dependencies=[Depends(require_admin)])
+router = APIRouter(dependencies=[Depends(require_staff)])
 
 
 class ProductionIn(BaseModel):
@@ -26,13 +26,67 @@ class ProductionOut(BaseModel):
     consumed: list[ConsumedOut]
 
 
+class ProductionLineOut(BaseModel):
+    ingredient_id: int
+    name: str
+    unit: str
+    per_unit: Decimal
+    stock: Decimal
+
+
+class ProducibleOut(BaseModel):
+    id: int
+    name_pt: str
+    image_url: str | None
+    stock_quantity: int
+    recipe_yield: int
+    recipe: list[ProductionLineOut]
+
+
+@router.get("/production", response_model=list[ProducibleOut])
+def list_producible(conn: DbConn):
+    """O que se faz em fornadas e o que cada unidade gasta. Sem custos: o balcão vê isto."""
+    itens = conn.execute(
+        "SELECT id, name_pt, image_url, stock_quantity, recipe_yield FROM menu_item "
+        "WHERE active AND stock_mode = 'batch' ORDER BY name_pt, id"
+    ).fetchall()
+    linhas = conn.execute(
+        "SELECT r.menu_item_id, i.id, i.name, i.unit, r.quantity, i.stock "
+        "FROM recipe_item r JOIN ingredient i ON i.id = r.ingredient_id "
+        "WHERE r.menu_item_id = ANY(%s) ORDER BY i.name",
+        ([item[0] for item in itens],),
+    ).fetchall()
+    receitas: dict[int, list[ProductionLineOut]] = {item[0]: [] for item in itens}
+    for linha in linhas:
+        receitas[linha[0]].append(
+            ProductionLineOut(
+                ingredient_id=linha[1],
+                name=linha[2],
+                unit=linha[3],
+                per_unit=linha[4],
+                stock=linha[5],
+            )
+        )
+    return [
+        ProducibleOut(
+            id=item[0],
+            name_pt=item[1],
+            image_url=item[2],
+            stock_quantity=item[3],
+            recipe_yield=item[4],
+            recipe=receitas[item[0]],
+        )
+        for item in itens
+    ]
+
+
 @router.post(
     "/menu-items/{menu_item_id}/production",
     status_code=201,
     response_model=ProductionOut,
 )
 def produce_menu_item(
-    menu_item_id: int, production: ProductionIn, conn: DbConn, admin: AdminUser
+    menu_item_id: int, production: ProductionIn, conn: DbConn, user: StaffUser
 ):
     item = conn.execute(
         "SELECT stock_mode FROM menu_item WHERE id = %s AND active", (menu_item_id,)
@@ -55,16 +109,18 @@ def produce_menu_item(
             "INSERT INTO item_stock_movement "
             "(menu_item_id, type, quantity, created_by) "
             "VALUES (%s, 'producao', %s, %s)",
-            (menu_item_id, production.quantity, admin.id),
+            (menu_item_id, production.quantity, user.id),
         )
         consumed = []
         for ingredient_id, per_unit in recipe:
-            total = per_unit * production.quantity
+            total = (per_unit * production.quantity).quantize(Decimal("0.001"))
+            if total == 0:
+                continue  # menos de um miligrama: não chega a mexer no stock
             conn.execute(
                 "INSERT INTO stock_movement "
                 "(ingredient_id, type, quantity, menu_item_id, created_by) "
                 "VALUES (%s, 'producao', %s, %s, %s)",
-                (ingredient_id, -total, menu_item_id, admin.id),
+                (ingredient_id, -total, menu_item_id, user.id),
             )
             consumed.append(ConsumedOut(ingredient_id=ingredient_id, quantity=total))
     except psycopg.errors.NumericValueOutOfRange:

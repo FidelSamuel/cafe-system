@@ -50,6 +50,7 @@ def test_lista_traz_so_o_necessario(api, conn, itens):
         "image_url": "/fotos/eclair.webp",
         "available": True,
         "missing_recipe": False,
+        "ready": None,
     }
 
 
