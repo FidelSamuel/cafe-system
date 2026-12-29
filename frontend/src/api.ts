@@ -27,6 +27,8 @@ export type ItemCardapio = {
   image_url: string | null
   category: Categoria | null
   allergens: Alergenio[]
+  // Alguém confirmou que não tem nenhum. Lista vazia, só por si, não o garante.
+  allergen_free: boolean
 }
 
 export type Evento = {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { mudarDisponibilidade } from '../balcao/apiBalcao'
 import Icone from '../balcao/Icone'
 import type { useAcoes } from '../balcao/useAcoes'
@@ -48,13 +48,7 @@ function ListaDoMenu({
     ])
     return { itens, retirados, categorias }
   }, [sessao])
-  const { dados, recarregar } = useDadosComSessao(buscar, aoPerderSessao)
-
-  // "versao" muda quando se grava alguma coisa: a lista vai buscar o estado novo.
-  useEffect(() => {
-    if (versao > 0) recarregar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versao])
+  const { dados } = useDadosComSessao(buscar, aoPerderSessao, versao)
 
   if (dados.fase !== 'pronto') {
     return (
@@ -109,6 +103,9 @@ function ListaDoMenu({
       <header className={estilos.topo}>
         <h1>Menu</h1>
         <p>{resumir(itens, porCompletar.length)}</p>
+        <a className={estilos.categorias} href="#/menu/categorias">
+          Categorias
+        </a>
         <a className={estilos.novo} href="#/menu/novo">
           <Icone nome="mais" />
           Novo item

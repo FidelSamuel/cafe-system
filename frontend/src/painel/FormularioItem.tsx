@@ -46,6 +46,7 @@ const VAZIO: DadosDoItem = {
   stock_mode: 'none',
   image_url: null,
   allergens: [],
+  allergen_free: false,
 }
 
 type Props = {
@@ -72,6 +73,7 @@ function copiar(item: ItemCompleto): DadosDoItem {
     stock_mode: item.stock_mode,
     image_url: item.image_url,
     allergens: item.allergens,
+    allergen_free: item.allergen_free,
   }
 }
 
@@ -106,8 +108,19 @@ function FormularioItem({
   useEffect(() => {
     if (!porGuardar) return
     const avisar = (evento: BeforeUnloadEvent) => evento.preventDefault()
+    // As ligações do menu mudavam de tela e perdia-se tudo sem aviso.
+    const segurar = (evento: MouseEvent) => {
+      const alvo = evento.target instanceof Element ? evento.target : null
+      if (!alvo?.closest('a[href^="#"]')) return
+      evento.preventDefault()
+      setASair(true)
+    }
     window.addEventListener('beforeunload', avisar)
-    return () => window.removeEventListener('beforeunload', avisar)
+    document.addEventListener('click', segurar, true)
+    return () => {
+      window.removeEventListener('beforeunload', avisar)
+      document.removeEventListener('click', segurar, true)
+    }
   }, [porGuardar])
 
   function sair() {
@@ -122,6 +135,7 @@ function FormularioItem({
 
   function trocarAlergenio(codigo: string) {
     mudar({
+      allergen_free: false,
       allergens: dados.allergens.includes(codigo)
         ? dados.allergens.filter((outro) => outro !== codigo)
         : [...dados.allergens, codigo],
@@ -232,6 +246,25 @@ function FormularioItem({
                 </button>
               ))}
             </div>
+            {dados.allergens.length === 0 && (
+              <label className={estilos.confirmar}>
+                <input
+                  type="checkbox"
+                  checked={dados.allergen_free}
+                  onChange={(evento) =>
+                    mudar({ allergen_free: evento.target.checked })
+                  }
+                />
+                Confirmo que não leva nenhum destes 14
+              </label>
+            )}
+            {dados.allergens.length === 0 && !dados.allergen_free && (
+              <p className={estilos.receita}>
+                <Icone nome="alerta" tamanho={20} />
+                Por confirmar. Até lá, o tablet diz ao cliente que não há
+                informação e que pergunte ao empregado.
+              </p>
+            )}
           </section>
 
           <section>

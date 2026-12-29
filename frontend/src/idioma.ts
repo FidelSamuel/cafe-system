@@ -28,6 +28,8 @@ const pt = {
   voltar: 'Voltar ao menu',
   alergenios: 'Alergénios',
   semAlergenios: 'Sem informação. Pergunte ao empregado antes de pedir.',
+  livreDeAlergenios:
+    'Não leva nenhum dos 14 alergénios principais. Se tem uma alergia grave, fale connosco.',
   algumaNota: 'Alguma observação?',
   exemploNota: 'Por exemplo: sem açúcar em cima',
   adicionarNota: 'Adicionar observação',
@@ -120,6 +122,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     voltar: 'Back to the menu',
     alergenios: 'Allergens',
     semAlergenios: 'No information. Please ask a member of staff before ordering.',
+    livreDeAlergenios:
+      'Contains none of the 14 main allergens. If you have a severe allergy, please talk to us.',
     algumaNota: 'Any special requests?',
     exemploNota: 'For example: no sugar on top',
     adicionarNota: 'Add a note',
@@ -207,6 +211,8 @@ export const TEXTOS: Record<Idioma, Textos> = {
     voltar: 'Volver a la carta',
     alergenios: 'Alérgenos',
     semAlergenios: 'Sin información. Pregunte al camarero antes de pedir.',
+    livreDeAlergenios:
+      'No lleva ninguno de los 14 alérgenos principales. Si tiene una alergia grave, hable con nosotros.',
     algumaNota: '¿Alguna observación?',
     exemploNota: 'Por ejemplo: sin azúcar por encima',
     adicionarNota: 'Añadir una observación',

@@ -7,9 +7,10 @@
   border-top: 1px solid var(--linha);
 }
 
-.logotipo {
-  height: 44px;
+.navegacao .logotipo {
+  min-height: 44px;
   margin-right: 12px;
+  padding: 0;
 }
 
 .navegacao button,
@@ -64,7 +65,7 @@
     padding: 8px 6px 12px;
   }
 
-  .logotipo {
+  .navegacao .logotipo {
     display: none;
   }
 

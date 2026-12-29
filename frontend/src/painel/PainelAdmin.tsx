@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import Icone from '../balcao/Icone'
 import { useAcoes } from '../balcao/useAcoes'
-import Logotipo from '../componentes/Logotipo'
 import { reporItem, retirarItem, type ItemDoPainel } from './apiPainel'
+import Categorias from './Categorias'
 import EditarItem from './EditarItem'
 import ListaDoMenu from './ListaDoMenu'
+import Navegacao from './Navegacao'
 import { irPara, useCaminho } from './useCaminho'
 import estilos from './PainelAdmin.module.css'
 
@@ -52,23 +53,7 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
 
   return (
     <div className={estilos.painel}>
-      <nav className={estilos.navegacao} aria-label="Painel">
-        <div className={estilos.logotipo}>
-          <Logotipo />
-        </div>
-        <a href="#/menu" aria-current="page">
-          <Icone nome="garfo" />
-          Menu
-        </a>
-        <a href="/balcao" className={estilos.balcao}>
-          <Icone nome="pedido" />
-          Balcão
-        </a>
-        <button type="button" onClick={aoSair}>
-          <Icone nome="sair" />
-          Sair
-        </button>
-      </nav>
+      <Navegacao aoSair={aoSair} />
       <main className={estilos.conteudo}>
         {problema && (
           <p className={estilos.problema} role="alert">
@@ -96,9 +81,13 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             </button>
           </div>
         )}
-        {caminho.tela === 'lista' ? (
+        {caminho.tela === 'lista' && (
           <ListaDoMenu {...comum} versao={versao} aoRepor={repor} />
-        ) : (
+        )}
+        {caminho.tela === 'categorias' && (
+          <Categorias {...comum} versao={versao} />
+        )}
+        {caminho.tela === 'item' && (
           <EditarItem
             key={caminho.id ?? 'novo'}
             {...comum}

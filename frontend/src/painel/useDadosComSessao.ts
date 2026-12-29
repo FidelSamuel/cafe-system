@@ -9,6 +9,7 @@ const ATUALIZAR = 30_000
 export function useDadosComSessao<T>(
   buscar: () => Promise<T>,
   aoPerderSessao: () => void,
+  versao = 0,
 ) {
   const comSessao = useCallback(async () => {
     try {
@@ -17,6 +18,8 @@ export function useDadosComSessao<T>(
       if (sessaoTerminou(erro)) aoPerderSessao()
       throw erro
     }
-  }, [buscar, aoPerderSessao])
+    // Quando "versao" muda, a função é outra e o useDados vai buscar tudo de novo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscar, aoPerderSessao, versao])
   return useDados(comSessao, ATUALIZAR)
 }

@@ -64,7 +64,7 @@
 
 .idiomas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 14px;
 }
 
@@ -95,7 +95,7 @@
   color: #935a08;
 }
 
-.campos input:not([type='radio']),
+.campos input:not([type='radio'], [type='checkbox']),
 .campos textarea,
 .campos select {
   width: 100%;
@@ -171,6 +171,25 @@
   border-color: var(--cor-chocolate);
   background: var(--cor-chocolate);
   color: white;
+}
+
+.confirmar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 48px;
+  margin-top: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.campos .confirmar input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: #2c6b3f;
 }
 
 .modos {

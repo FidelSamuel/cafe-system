@@ -46,7 +46,11 @@ function DetalheItem({ item, linha, aoFechar, aoGuardar }: Props) {
               ))}
             </ul>
           ) : (
-            <p>{textos.semAlergenios}</p>
+            <p>
+              {item.allergen_free
+                ? textos.livreDeAlergenios
+                : textos.semAlergenios}
+            </p>
           )}
 
           <label className={estilos.rotulo} htmlFor="nota-do-item">

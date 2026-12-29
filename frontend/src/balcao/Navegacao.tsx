@@ -31,9 +31,19 @@ function Navegacao({
 
   return (
     <nav className={estilos.navegacao} aria-label="Balcão">
-      <div className={estilos.logotipo}>
-        <Logotipo />
-      </div>
+      {eAdmin ? (
+        <a
+          className={estilos.logotipo}
+          href="/painel"
+          aria-label="Ir para o painel"
+        >
+          <Logotipo />
+        </a>
+      ) : (
+        <div className={estilos.logotipo}>
+          <Logotipo />
+        </div>
+      )}
       {SEPARADORES.map((separador) => (
         <button
           key={separador.tela}

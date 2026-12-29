@@ -19,6 +19,7 @@ export function faltaTraduzir(item: Traduzivel, idioma: 'en' | 'es'): boolean {
 
 export function listarFaltas(item: ItemDoPainel): string[] {
   return [
+    item.missing_allergens && 'alergénios',
     item.missing_recipe && 'receita',
     faltaTraduzir(item, 'en') && 'inglês',
     faltaTraduzir(item, 'es') && 'espanhol',

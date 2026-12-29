@@ -1,0 +1,152 @@
+.lado,
+.gaveta nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 14px;
+}
+
+.lado {
+  flex: none;
+  width: 204px;
+  border-right: 1px solid var(--linha);
+}
+
+.lado a,
+.lado button,
+.gaveta nav > a,
+.gaveta nav > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lado .logotipo {
+  align-self: flex-start;
+  min-height: 58px;
+  padding: 0 6px 14px;
+}
+
+.lado a[aria-current],
+.gaveta nav > a[aria-current] {
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.lado .balcao,
+.gaveta nav > .balcao {
+  margin-top: auto;
+}
+
+.barra {
+  display: none;
+}
+
+.barra,
+.topo {
+  align-items: center;
+  gap: 12px;
+}
+
+.barra a {
+  display: flex;
+}
+
+.barra p,
+.topo p {
+  flex: 1;
+  font-family: var(--fonte-titulo);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.barra button,
+.topo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.gaveta {
+  width: min(300px, 84vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: white;
+  color: var(--cor-texto);
+}
+
+.gaveta nav {
+  min-height: 100%;
+  padding: 14px;
+}
+
+.topo {
+  display: flex;
+  margin-bottom: 12px;
+  padding-left: 2px;
+}
+
+.gaveta::backdrop {
+  background: rgb(43 26 16 / 0.55);
+}
+
+.gaveta[open] {
+  animation: entrar 0.2s ease-out;
+}
+
+.gaveta[open]::backdrop {
+  animation: escurecer 0.2s ease-out;
+}
+
+@keyframes entrar {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes escurecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Há quem fique enjoado com movimento e o desligue no aparelho. */
+@media (prefers-reduced-motion: reduce) {
+  .gaveta[open],
+  .gaveta[open]::backdrop {
+    animation: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .lado {
+    display: none;
+  }
+
+  .barra {
+    display: flex;
+    flex: none;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--linha);
+  }
+}

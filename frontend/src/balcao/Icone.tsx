@@ -1,4 +1,5 @@
 const DESENHOS = {
+  menu: 'M4 7h16M4 12h16M4 17h16',
   pedido: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   panela:
     'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM3 10h18M9 6V4M12 6V3M15 6V4',
@@ -19,6 +20,8 @@ const DESENHOS = {
   mais: 'M12 5v14M5 12h14',
   foto: 'M4 7h4l2-3h4l2 3h4v12H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17v.3',
+  subir: 'M12 19V6M6 11l6-6 6 6',
+  descer: 'M12 5v13M6 13l6 6 6-6',
   voltar: 'M15 6l-6 6 6 6',
   arquivo: 'M4 5h16v4H4zM6 9v11h12V9M10 13h4',
   painel: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',

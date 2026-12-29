@@ -16,6 +16,8 @@ export type ItemDoPainel = {
   stock_mode: ModoDeStock
   available: boolean
   missing_recipe: boolean
+  allergen_free: boolean
+  missing_allergens: boolean
   image_url: string | null
 }
 
@@ -24,14 +26,19 @@ export type ItemCompleto = ItemDoPainel & { allergens: string[] }
 // Tudo o que se escreve no formulário. Vai sempre completo: a API substitui o item.
 export type DadosDoItem = Omit<
   ItemCompleto,
-  'id' | 'available' | 'missing_recipe'
+  'id' | 'available' | 'missing_recipe' | 'missing_allergens'
 >
 
 export type CategoriaDoPainel = {
   id: number
   name_pt: string
+  name_en: string | null
+  name_es: string | null
   sort_order: number
+  item_count: number
 }
+
+export type DadosDaCategoria = Omit<CategoriaDoPainel, 'id' | 'item_count'>
 
 const TEMPO_DA_FOTO = 60_000
 
@@ -54,6 +61,35 @@ export function buscarCategorias(
   sessao: string,
 ): Promise<CategoriaDoPainel[]> {
   return ler(sessao, '/categories')
+}
+
+export function guardarCategoria(
+  sessao: string,
+  id: number | null,
+  dados: DadosDaCategoria,
+): Promise<unknown> {
+  return id === null
+    ? enviar('POST', '/categories', dados, sessao)
+    : enviar('PUT', `/categories/${id}`, dados, sessao)
+}
+
+export function ordenarCategorias(
+  sessao: string,
+  ids: number[],
+): Promise<void> {
+  return enviar('PUT', '/categories/order', { ids }, sessao)
+}
+
+export function apagarCategoria(
+  sessao: string,
+  id: number,
+  destino: number | null,
+): Promise<void> {
+  const para = destino === null ? '' : `?move_to=${destino}`
+  return chamar(`/categories/${id}${para}`, {
+    method: 'DELETE',
+    headers: comSessao(sessao),
+  })
 }
 
 export function buscarAlergenios(): Promise<Alergenio[]> {
