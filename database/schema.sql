@@ -146,6 +146,18 @@ CREATE TABLE menu_item (
 CREATE TRIGGER trg_menu_item_updated BEFORE UPDATE ON menu_item
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+-- ---------------------------------------------------------------
+-- Fotos do cardápio e dos eventos
+-- O id é o SHA-256 do conteúdo: a mesma foto nunca é guardada duas vezes, e o
+-- endereço muda sempre que a foto muda (o navegador pode guardá-la para sempre).
+-- menu_item.image_url e event.image_url guardam '/photos/<id>.webp'.
+-- ---------------------------------------------------------------
+CREATE TABLE photo (
+    id         TEXT PRIMARY KEY CHECK (id ~ '^[0-9a-f]{64}$'),
+    content    BYTEA NOT NULL CHECK (octet_length(content) BETWEEN 1 AND 2000000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE menu_item_allergen (
     menu_item_id  INTEGER NOT NULL REFERENCES menu_item(id) ON DELETE CASCADE,
     allergen_code TEXT    NOT NULL REFERENCES allergen(code),

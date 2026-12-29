@@ -302,4 +302,18 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T20: client_key (único por mesa, opcional)';
 END $$;
 
+-- ---------------- T21: fotos (id é o SHA-256, tamanho limitado) ----------------
+INSERT INTO photo (id, content) VALUES (repeat('a', 64), '\x01');
+SELECT pg_temp.expect_error($q$ INSERT INTO photo (id, content) VALUES (repeat('a', 64), '\x02') $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO photo (id, content) VALUES ('../segredo', '\x01') $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO photo (id, content) VALUES (repeat('b', 64), '') $q$);
+SELECT pg_temp.expect_error($q$ INSERT INTO photo (id, content)
+    VALUES (repeat('c', 64), convert_to(repeat('x', 2000001), 'UTF8')) $q$);
+DO $$ BEGIN
+    IF (SELECT count(*) FROM photo WHERE id = repeat('a', 64)) <> 1 THEN
+        RAISE EXCEPTION 'T21 falhou: deveria existir exatamente uma foto';
+    END IF;
+    RAISE NOTICE 'OK T21: photo (id único e válido, tamanho limitado)';
+END $$;
+
 ROLLBACK;
