@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { Alergenio } from '../api'
 import Icone from '../balcao/Icone'
 import CartaoItem from '../componentes/CartaoItem'
@@ -12,6 +12,7 @@ import type {
 import { escreverPreco, faltaTraduzir, lerPreco } from './itens'
 import { irPara } from './useCaminho'
 import { useFoto } from './useFoto'
+import { useSegurarSaida } from './useSegurarSaida'
 import estilos from './FormularioItem.module.css'
 
 const IDIOMAS: { codigo: Idioma; nome: string; pedido: string }[] = [
@@ -101,27 +102,12 @@ function FormularioItem({
   const preco = lerPreco(dados.price)
   const porGuardar = JSON.stringify(dados) !== JSON.stringify(inicio)
   const completo = dados.name_pt.trim() !== '' && preco !== null
-  const semReceita =
-    dados.stock_mode !== 'none' &&
-    (item === null || item.stock_mode === 'none' || item.missing_recipe)
+  const contaStock = dados.stock_mode !== 'none'
+  // Só depois de guardado é que o item aceita uma receita.
+  const podeTerReceita = item !== null && item.stock_mode !== 'none'
+  const semReceita = contaStock && (!podeTerReceita || item.missing_recipe)
 
-  useEffect(() => {
-    if (!porGuardar) return
-    const avisar = (evento: BeforeUnloadEvent) => evento.preventDefault()
-    // As ligações do menu mudavam de tela e perdia-se tudo sem aviso.
-    const segurar = (evento: MouseEvent) => {
-      const alvo = evento.target instanceof Element ? evento.target : null
-      if (!alvo?.closest('a[href^="#"]')) return
-      evento.preventDefault()
-      setASair(true)
-    }
-    window.addEventListener('beforeunload', avisar)
-    document.addEventListener('click', segurar, true)
-    return () => {
-      window.removeEventListener('beforeunload', avisar)
-      document.removeEventListener('click', segurar, true)
-    }
-  }, [porGuardar])
+  useSegurarSaida(porGuardar, () => setASair(true))
 
   function sair() {
     if (porGuardar) setASair(true)
@@ -286,9 +272,18 @@ function FormularioItem({
             {semReceita && (
               <p className={estilos.receita}>
                 <Icone nome="alerta" tamanho={20} />
-                Sem receita, este item fica escondido dos clientes. Enquanto não
-                a tiver, escolha “Não contar”.
+                {podeTerReceita
+                  ? 'Falta a receita. Até lá, este item fica escondido dos clientes.'
+                  : 'Ao guardar, passa logo à receita. Sem ela, o item fica escondido dos clientes.'}
               </p>
+            )}
+            {contaStock && podeTerReceita && (
+              <a
+                className={estilos.abrirReceita}
+                href={`#/menu/${item.id}/receita`}
+              >
+                {item.missing_recipe ? 'Escrever a receita' : 'Ver a receita'}
+              </a>
             )}
           </section>
         </div>

@@ -1,0 +1,167 @@
+.linha {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  min-height: 82px;
+  padding: 12px 14px 12px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+}
+
+.linha[data-pouco='true'] {
+  border-color: #ebd3a4;
+  background: #fffbf2;
+}
+
+.nome {
+  flex: none;
+  width: 190px;
+}
+
+.nome strong,
+.nome span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.nome strong {
+  font-size: 18px;
+}
+
+.nome span {
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.nome.produto {
+  flex: 1;
+  width: auto;
+}
+
+.foto {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin-left: -8px;
+  border-radius: 16px;
+  background: #f0e7da;
+  overflow: hidden;
+}
+
+.foto span {
+  font-size: 30px;
+}
+
+.nivel {
+  flex: 1;
+  min-width: 0;
+}
+
+.nivel p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.nivel strong {
+  font-size: 20px;
+}
+
+.nivel p span {
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+}
+
+.linha[data-pouco='true'] .nivel p span,
+.linha[data-pouco='true'] .produto span {
+  color: #935a08;
+  font-weight: 600;
+}
+
+.barra {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 5px;
+  background: #efeae3;
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #2c6b3f;
+}
+
+.linha[data-pouco='true'] .barra span {
+  background: #d08a1d;
+}
+
+.botoes {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.botoes button,
+.botoes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.botoes .principal {
+  margin-right: 4px;
+  padding: 0 18px;
+  background: #f4f1ec;
+  font-weight: 700;
+}
+
+.linha[data-pouco='true'] .principal {
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+/* Numa lista estreita, os botões passam para uma linha só deles. */
+@container (max-width: 760px) {
+  .linha {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 14px;
+  }
+
+  .nome {
+    width: 130px;
+  }
+
+  .foto {
+    margin-left: 0;
+  }
+
+  .botoes {
+    flex: 1 0 100%;
+  }
+
+  .botoes > * {
+    flex: 1;
+  }
+}

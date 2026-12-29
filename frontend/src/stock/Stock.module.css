@@ -1,0 +1,126 @@
+.topo {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.topo h1 {
+  margin-right: 6px;
+  font-size: 48px;
+}
+
+.topo p {
+  flex: 1;
+  color: var(--cor-texto-suave);
+  font-size: 17px;
+}
+
+.topo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.topo .fornada {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.separadores {
+  display: flex;
+  flex: none;
+  gap: 9px;
+}
+
+.separadores button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 19px;
+  border: 1px solid var(--linha);
+  border-radius: 24px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.separadores button[aria-pressed='true'] {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.lista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  /* Espaço para o contorno do foco não ficar cortado. */
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  list-style: none;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.vazio {
+  max-width: 560px;
+  color: var(--cor-texto-suave);
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .topo h1 {
+    font-size: 38px;
+  }
+
+  .topo {
+    gap: 6px 8px;
+  }
+
+  .topo button {
+    flex: 1;
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 15px;
+  }
+
+  .topo p {
+    text-align: right;
+  }
+
+  /* O título e o resumo numa linha, os dois botões na outra. */
+  .topo .novo {
+    order: 1;
+  }
+
+  .topo .fornada {
+    order: 2;
+  }
+
+  .topo p {
+    flex-basis: calc(100% - 140px);
+  }
+
+  .separadores {
+    margin: -6px -16px;
+    padding: 6px 16px;
+    overflow-x: auto;
+  }
+}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import Icone from '../balcao/Icone'
 import Foto from '../componentes/Foto'
 import { formatarPreco } from '../formatar'
+import { escreverProntas } from '../stock/medidas'
 import type { ItemDoPainel } from './apiPainel'
 import { escreverPreco, lerPreco, listarFaltas } from './itens'
 import estilos from './LinhaDoItem.module.css'
@@ -51,7 +52,11 @@ function LinhaDoItem({
       </span>
       <div className={estilos.nome}>
         <strong>{item.name_pt}</strong>
-        <span>{categoria}</span>
+        <span>
+          {categoria}
+          {item.stock_mode === 'batch' &&
+            ` · ${escreverProntas(item.stock_quantity)}`}
+        </span>
       </div>
 
       {retirado ? (

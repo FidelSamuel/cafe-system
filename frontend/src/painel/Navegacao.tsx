@@ -3,17 +3,21 @@ import Icone from '../balcao/Icone'
 import Logotipo from '../componentes/Logotipo'
 import estilos from './Navegacao.module.css'
 
-type Props = { aoSair: () => void }
+type Props = { area: 'menu' | 'stock'; aoSair: () => void }
 
 // A mesma largura que no CSS: a partir daqui o menu cabe sempre ao lado.
 const LARGO = '(min-width: 1024px)'
 
-function Ligacoes({ aoSair }: Props) {
+function Ligacoes({ area, aoSair }: Props) {
   return (
     <>
-      <a href="#/menu" aria-current="page">
+      <a href="#/menu" aria-current={area === 'menu' ? 'page' : undefined}>
         <Icone nome="garfo" />
         Menu
+      </a>
+      <a href="#/stock" aria-current={area === 'stock' ? 'page' : undefined}>
+        <Icone nome="caixa" />
+        Stock
       </a>
       <a href="/balcao" className={estilos.balcao}>
         <Icone nome="pedido" />
@@ -29,7 +33,7 @@ function Ligacoes({ aoSair }: Props) {
 
 // Numa janela larga, o menu está sempre à vista. Numa estreita, fica atrás do ☰
 // e desliza por cima da página.
-function Navegacao({ aoSair }: Props) {
+function Navegacao({ area, aoSair }: Props) {
   const gaveta = useRef<HTMLDialogElement>(null)
   const fechar = () => gaveta.current?.close()
 
@@ -50,7 +54,7 @@ function Navegacao({ aoSair }: Props) {
         >
           <Logotipo />
         </a>
-        <Ligacoes aoSair={aoSair} />
+        <Ligacoes area={area} aoSair={aoSair} />
       </nav>
 
       <header className={estilos.barra}>
@@ -87,7 +91,7 @@ function Navegacao({ aoSair }: Props) {
               <Icone nome="fechar" />
             </button>
           </div>
-          <Ligacoes aoSair={aoSair} />
+          <Ligacoes area={area} aoSair={aoSair} />
         </nav>
       </dialog>
     </>

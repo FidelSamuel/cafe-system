@@ -69,6 +69,33 @@
   line-height: 1.4;
 }
 
+.aviso {
+  flex: none;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: #e8f5ec;
+  color: #2c6b3f;
+  font-weight: 600;
+}
+
+.topo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  align-self: center;
+  min-height: 52px;
+  margin-left: auto;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cor-destaque);
+  color: white;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .chamadas {
   display: grid;
   flex: none;
@@ -90,5 +117,9 @@
 
   .topo p {
     font-size: 16px;
+  }
+
+  .topo button {
+    width: 100%;
   }
 }

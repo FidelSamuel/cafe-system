@@ -16,7 +16,7 @@ type Props = {
   id: number | null
   acoes: ReturnType<typeof useAcoes>
   aoPerderSessao: () => void
-  aoGuardar: (nome: string) => void
+  aoGuardar: (item: ItemCompleto) => void
   aoRetirar: (item: ItemCompleto) => void
 }
 
@@ -41,10 +41,9 @@ function EditarItem({
   const { dados } = useDadosComSessao(buscar, aoPerderSessao)
 
   async function guardar(novo: DadosDoItem) {
-    const correuBem = await acoes.tratar('guardar', () =>
-      guardarItem(sessao, id, novo),
-    )
-    if (correuBem) aoGuardar(novo.name_pt)
+    await acoes.tratar('guardar', async () => {
+      aoGuardar(await guardarItem(sessao, id, novo))
+    })
   }
 
   if (dados.fase !== 'pronto') {

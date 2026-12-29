@@ -28,6 +28,8 @@ export type Disponibilidade = {
   image_url: string | null
   available: boolean
   missing_recipe: boolean
+  // Unidades prontas. null: não se faz em fornadas, por isso não se contam.
+  ready: number | null
 }
 
 export type Chamada = {

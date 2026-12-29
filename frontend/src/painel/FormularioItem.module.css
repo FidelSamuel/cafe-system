@@ -247,6 +247,21 @@
   line-height: 1.4;
 }
 
+.abrirReceita {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 52px;
+  margin-top: 12px;
+  padding: 0 22px;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  color: var(--cor-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .previsao {
   position: sticky;
   top: 0;

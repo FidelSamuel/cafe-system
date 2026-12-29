@@ -1,0 +1,311 @@
+.formulario {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.topo h1 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 40px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topo button,
+.tirar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.linhas .tirar {
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+
+.meio {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 32px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+}
+
+.receita {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.rende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.rende input {
+  width: 92px;
+  min-height: 56px;
+  border: 2px solid var(--cor-chocolate);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rende input[aria-invalid='true'] {
+  border-color: var(--cor-destaque);
+}
+
+.linhas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linhas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 72px 48px;
+  align-items: center;
+  gap: 12px;
+}
+
+.custo {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+  text-align: right;
+}
+
+.juntar {
+  display: flex;
+  gap: 10px;
+}
+
+.juntar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--cor-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.juntar button:first-child {
+  flex: 1;
+  border: 2px dashed #ddd5ca;
+  font-weight: 700;
+}
+
+.contas {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  width: 300px;
+}
+
+.unidade {
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.unidade p {
+  color: #eadccb;
+}
+
+.unidade strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.margem {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--linha);
+  border-radius: 24px;
+  color: var(--cor-texto-suave);
+  font-size: 17px;
+}
+
+.margem p:not(.nota) {
+  display: flex;
+  justify-content: space-between;
+}
+
+.margem strong {
+  color: var(--cor-texto);
+}
+
+.margem [data-perde='false'] strong {
+  color: #2c6b3f;
+}
+
+.margem [data-perde='true'] strong {
+  color: var(--cor-destaque);
+}
+
+.nota {
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.fundo {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 0 -28px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--linha);
+}
+
+.fundo p {
+  flex: 1;
+  font-weight: 700;
+}
+
+.fundo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fundo .guardar {
+  border-color: #2c6b3f;
+  background: #2c6b3f;
+  color: white;
+}
+
+.fundo .perder {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.fundo button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* O ingrediente em cima; a quantidade, o custo e o caixote por baixo. */
+@container (max-width: 600px) {
+  .linhas li {
+    grid-template-columns: minmax(0, 1fr) 72px 48px;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .linhas li > select {
+    grid-column: 1 / -1;
+  }
+
+  .rende {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .rende input {
+    width: 76px;
+  }
+}
+
+@media (max-width: 900px) {
+  .topo h1 {
+    font-size: 30px;
+  }
+
+  .meio {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .receita {
+    flex: none;
+  }
+
+  .juntar {
+    flex-wrap: wrap;
+  }
+
+  .juntar button {
+    flex: 1 0 100%;
+  }
+
+  .contas {
+    width: auto;
+  }
+
+  .fundo {
+    margin: 0 -16px;
+    padding: 10px 16px;
+  }
+
+  .fundo button {
+    flex: 1;
+  }
+
+  .fundo p {
+    flex-basis: 100%;
+  }
+}

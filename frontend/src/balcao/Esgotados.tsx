@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import Foto from '../componentes/Foto'
+import { escreverProntas } from '../stock/medidas'
 import { simplificar } from '../filtrar'
 import { useDados } from '../useDados'
 import {
@@ -20,6 +21,7 @@ type Props = {
   aTratar: string[]
   tratar: Tratar
   seguro: (acao: () => void) => void
+  fornadas: number
   aoPerderSessao: () => void
 }
 
@@ -47,6 +49,7 @@ function Esgotados({
   aTratar,
   tratar,
   seguro,
+  fornadas,
   aoPerderSessao,
 }: Props) {
   const [escolha, setEscolha] = useState<Escolha>('tudo')
@@ -59,7 +62,9 @@ function Esgotados({
       if (sessaoTerminou(erro)) aoPerderSessao()
       throw erro
     }
-  }, [sessao, aoPerderSessao])
+    // Depois de uma fornada, a função é outra e o useDados vai logo buscar tudo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessao, aoPerderSessao, fornadas])
   const { dados, recarregar } = useDados(buscar, ATUALIZAR)
 
   if (dados.fase !== 'pronto') {
@@ -141,7 +146,9 @@ function Esgotados({
                       ? 'Esgotado'
                       : item.missing_recipe
                         ? 'Falta a receita: não aparece nos tablets'
-                        : 'À venda'}
+                        : item.ready === null
+                          ? 'À venda'
+                          : `À venda · ${escreverProntas(item.ready)}`}
                   </span>
                 </span>
                 <span className={estilos.interruptor} aria-hidden="true" />

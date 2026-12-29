@@ -6,6 +6,8 @@ import Categorias from './Categorias'
 import EditarItem from './EditarItem'
 import ListaDoMenu from './ListaDoMenu'
 import Navegacao from './Navegacao'
+import Receita from '../stock/Receita'
+import Stock from '../stock/Stock'
 import { irPara, useCaminho } from './useCaminho'
 import estilos from './PainelAdmin.module.css'
 
@@ -53,14 +55,17 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
 
   return (
     <div className={estilos.painel}>
-      <Navegacao aoSair={aoSair} />
+      <Navegacao
+        area={caminho.tela === 'stock' ? 'stock' : 'menu'}
+        aoSair={aoSair}
+      />
       <main className={estilos.conteudo}>
         {problema && (
           <p className={estilos.problema} role="alert">
             {problema}
           </p>
         )}
-        {aviso !== null && caminho.tela === 'lista' && (
+        {aviso !== null && ['lista', 'stock'].includes(caminho.tela) && (
           <div className={estilos.aviso} role="status">
             <Icone nome="certo" />
             <p>{aviso.texto}</p>
@@ -92,11 +97,31 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             key={caminho.id ?? 'novo'}
             {...comum}
             id={caminho.id}
-            aoGuardar={(nome) => {
-              setAviso({ texto: `${nome} ficou guardado.` })
-              irPara('')
+            aoGuardar={(item) => {
+              setAviso({ texto: `${item.name_pt} ficou guardado.` })
+              // Sem receita ficava escondido dos clientes: é o passo seguinte.
+              irPara(item.missing_recipe ? `${item.id}/receita` : '')
             }}
             aoRetirar={retirar}
+          />
+        )}
+        {caminho.tela === 'receita' && (
+          <Receita
+            key={caminho.id}
+            {...comum}
+            id={caminho.id}
+            versao={versao}
+            aoGuardar={(nome) => {
+              setAviso({ texto: `A receita de ${nome} ficou guardada.` })
+              irPara('')
+            }}
+          />
+        )}
+        {caminho.tela === 'stock' && (
+          <Stock
+            {...comum}
+            versao={versao}
+            aoAvisar={(texto) => setAviso({ texto })}
           />
         )}
       </main>

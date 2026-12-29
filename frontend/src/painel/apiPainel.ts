@@ -14,6 +14,7 @@ export type ItemDoPainel = {
   category_id: number | null
   price: string
   stock_mode: ModoDeStock
+  stock_quantity: number
   available: boolean
   missing_recipe: boolean
   allergen_free: boolean
@@ -21,12 +22,23 @@ export type ItemDoPainel = {
   image_url: string | null
 }
 
-export type ItemCompleto = ItemDoPainel & { allergens: string[] }
+export type ItemCompleto = ItemDoPainel & {
+  allergens: string[]
+  // As quantidades são para "recipe_yield" unidades, não para uma.
+  recipe_yield: number
+  recipe: { ingredient_id: number; ingredient_name: string; quantity: string }[]
+}
 
 // Tudo o que se escreve no formulário. Vai sempre completo: a API substitui o item.
 export type DadosDoItem = Omit<
   ItemCompleto,
-  'id' | 'available' | 'missing_recipe' | 'missing_allergens'
+  | 'id'
+  | 'available'
+  | 'stock_quantity'
+  | 'missing_recipe'
+  | 'missing_allergens'
+  | 'recipe_yield'
+  | 'recipe'
 >
 
 export type CategoriaDoPainel = {

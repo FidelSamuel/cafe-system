@@ -1,0 +1,172 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--linha);
+  border-radius: 14px;
+  background: white;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 17px;
+}
+
+/* A seta do navegador fica colada à borda; esta é nossa e respira. */
+.campo select {
+  padding-right: 36px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%236b5646' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--cor-destaque);
+}
+
+/* O aviso, quando existe, cai para a linha de baixo. */
+.quantidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quantidade input {
+  flex: 1;
+  width: 0;
+}
+
+.quantidade p {
+  width: 100%;
+  color: var(--cor-destaque);
+  font-size: 14px;
+}
+
+.quantidade select {
+  flex: none;
+  width: 78px;
+  padding: 0 30px 0 12px;
+}
+
+.quantidade span {
+  flex: none;
+  color: var(--cor-texto-suave);
+}
+
+.ladoALado {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ladoALado > .curto {
+  flex: none;
+  width: 92px;
+}
+
+.ladoALado > .largo {
+  flex: 1;
+}
+
+.ladoALado > span {
+  padding-top: 41px;
+  color: var(--cor-texto-suave);
+}
+
+.alternativas {
+  display: flex;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f4f1ec;
+}
+
+.alternativas button {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alternativas button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px rgb(43 26 16 / 0.16);
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.contas {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #e8f5ec;
+}
+
+.contas div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.contas dt {
+  color: #3f5a47;
+}
+
+.contas dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.caixa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.caixa input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: #2c6b3f;
+}
+
+.ajuda {
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.atencao {
+  display: flex;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #fff5df;
+  color: #935a08;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}

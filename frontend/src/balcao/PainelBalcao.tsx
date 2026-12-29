@@ -1,8 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Fornada from '../stock/Fornada'
 import { useToqueSeguro } from '../useToqueSeguro'
 import { useDados } from '../useDados'
 import { atenderChamada, buscarConta, type Chamada } from './apiBalcao'
 import CartaoChamada from './CartaoChamada'
+import Icone from './Icone'
 import { montarMesas } from './contas'
 import Esgotados from './Esgotados'
 import Mesas from './Mesas'
@@ -23,6 +25,8 @@ type Props = {
 
 const TITULOS = { pedidos: 'Pedidos', mesas: 'Mesas', esgotados: 'Esgotados' }
 
+const TEMPO_DO_AVISO = 10_000
+
 function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
   const { situacao, semLigacao, recarregar } = useBalcao(sessao, aoPerderSessao)
   const { aTratar, problema, tratar, esquecerProblema } = useAcoes(
@@ -30,6 +34,9 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
     aoPerderSessao,
   )
   const [tela, setTela] = useState<Tela>('pedidos')
+  const [aProduzir, setAProduzir] = useState(false)
+  const [fornadas, setFornadas] = useState(0)
+  const [aviso, setAviso] = useState<string | null>(null)
   const [mesaAberta, setMesaAberta] = useState<number | null>(null)
   const som = useSom()
   const { dados: conta } = useDados(
@@ -44,6 +51,12 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
     [ligado, tocar],
   )
   useAvisos(situacao, avisar)
+
+  useEffect(() => {
+    if (aviso === null) return
+    const relogio = setTimeout(() => setAviso(null), TEMPO_DO_AVISO)
+    return () => clearTimeout(relogio)
+  }, [aviso])
 
   const pedidos = situacao?.pedidos ?? []
   const chamadas = situacao?.chamadas ?? []
@@ -67,6 +80,11 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
     esquecerProblema()
     setMesaAberta(mesa)
     setTela(nova)
+  }
+
+  function mostrarFornada(aberta: boolean) {
+    esquecerProblema()
+    setAProduzir(aberta)
   }
 
   const atender = (chamada: Chamada) =>
@@ -95,11 +113,23 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
                   ? resumirPedidos(pedidos)
                   : resumirMesas(mesas)}
           </p>
+          {tela === 'esgotados' && (
+            <button type="button" onClick={() => mostrarFornada(true)}>
+              <Icone nome="forno" />
+              Fiz uma fornada
+            </button>
+          )}
         </header>
 
         {problema && (
           <p className={estilos.problema} role="alert">
             {problema}
+          </p>
+        )}
+
+        {aviso && (
+          <p className={estilos.aviso} role="status">
+            {aviso}
           </p>
         )}
 
@@ -132,7 +162,11 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
           />
         )}
         {tela === 'esgotados' && (
-          <Esgotados {...comum} aoPerderSessao={aoPerderSessao} />
+          <Esgotados
+            {...comum}
+            fornadas={fornadas}
+            aoPerderSessao={aoPerderSessao}
+          />
         )}
       </main>
       <Navegacao
@@ -147,6 +181,21 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
         aoEscolher={(nova) => irPara(nova)}
         aoSair={aoSair}
       />
+      {aProduzir && (
+        <Fornada
+          sessao={sessao}
+          inicial={null}
+          noPainel={false}
+          acoes={{ aTratar, problema, tratar }}
+          aoPerderSessao={aoPerderSessao}
+          aoFechar={() => mostrarFornada(false)}
+          aoRegistar={(texto) => {
+            setAProduzir(false)
+            setAviso(texto)
+            setFornadas((antes) => antes + 1)
+          }}
+        />
+      )}
     </div>
   )
 }
