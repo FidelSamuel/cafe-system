@@ -326,4 +326,22 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T22: allergen_free (nasce por confirmar)';
 END $$;
 
+-- ---------------- T23: precisão dos custos e das receitas ----------------
+INSERT INTO ingredient (name, unit, cost_per_unit) VALUES ('Leite T23', 'ml', 0.00085);
+INSERT INTO menu_item (name_pt, price, stock_mode, recipe_yield) VALUES ('Bolo T23', 1, 'batch', 12);
+INSERT INTO recipe_item (menu_item_id, ingredient_id, quantity)
+SELECT m.id, i.id, 500.0 / 12 FROM menu_item m, ingredient i
+WHERE m.name_pt = 'Bolo T23' AND i.name = 'Leite T23';
+SELECT pg_temp.expect_error($q$ UPDATE menu_item SET recipe_yield = 0 WHERE name_pt = 'Bolo T23' $q$);
+DO $$ BEGIN
+    IF (SELECT cost_per_unit * 1000 FROM ingredient WHERE name = 'Leite T23') <> 0.85 THEN
+        RAISE EXCEPTION 'T23 falhou: 0,85 €/L tem de continuar a ser 0,85 €/L';
+    END IF;
+    IF (SELECT round(quantity * 12, 3) FROM recipe_item r JOIN menu_item m ON m.id = r.menu_item_id
+        WHERE m.name_pt = 'Bolo T23') <> 500 THEN
+        RAISE EXCEPTION 'T23 falhou: 12 unidades têm de voltar a gastar 500 ml';
+    END IF;
+    RAISE NOTICE 'OK T23: precisão dos custos e das receitas';
+END $$;
+
 ROLLBACK;

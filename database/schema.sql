@@ -137,6 +137,8 @@ CREATE TABLE menu_item (
     stock_mode     TEXT NOT NULL DEFAULT 'none'
                    CHECK (stock_mode IN ('none', 'on_demand', 'batch')),
     stock_quantity INTEGER NOT NULL DEFAULT 0,      -- unidades prontas; só em 'batch'
+    recipe_yield   INTEGER NOT NULL DEFAULT 1       -- "esta receita dá para N": só para a mostrar
+                   CHECK (recipe_yield BETWEEN 1 AND 1000),
     allergen_free  BOOLEAN NOT NULL DEFAULT FALSE,  -- alguém CONFIRMOU que não tem nenhum dos 14
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -174,7 +176,7 @@ CREATE TABLE ingredient (
     unit          TEXT NOT NULL DEFAULT 'g' CHECK (unit IN ('g', 'ml', 'un')),
     stock         NUMERIC(12,3) NOT NULL DEFAULT 0,  -- saldo: só muda via stock_movement
     min_stock     NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (min_stock >= 0),
-    cost_per_unit NUMERIC(10,4) NOT NULL DEFAULT 0 CHECK (cost_per_unit >= 0),  -- euros por g/ml/un
+    cost_per_unit NUMERIC(12,6) NOT NULL DEFAULT 0 CHECK (cost_per_unit >= 0),  -- euros por g/ml/un (6 casas: 0,85 €/L são 0,00085 €/ml)
     supplier      TEXT,
     active        BOOLEAN NOT NULL DEFAULT TRUE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -193,7 +195,7 @@ CREATE UNIQUE INDEX ingredient_name_lower_key ON ingredient (lower(name));
 CREATE TABLE recipe_item (
     menu_item_id  INTEGER NOT NULL REFERENCES menu_item(id) ON DELETE CASCADE,
     ingredient_id INTEGER NOT NULL REFERENCES ingredient(id) ON DELETE RESTRICT,
-    quantity      NUMERIC(12,3) NOT NULL CHECK (quantity > 0),
+    quantity      NUMERIC(14,6) NOT NULL CHECK (quantity > 0),  -- por UNIDADE (6 casas: 500 g / 12)
     PRIMARY KEY (menu_item_id, ingredient_id)
 );
 
@@ -315,7 +317,7 @@ CREATE TABLE stock_movement (
     type          TEXT NOT NULL
                   CHECK (type IN ('entrada','saida','producao','venda','desperdicio','ajuste')),
     quantity      NUMERIC(12,3) NOT NULL,
-    unit_cost     NUMERIC(10,4) CHECK (unit_cost >= 0),
+    unit_cost     NUMERIC(12,6) CHECK (unit_cost >= 0),
     note          TEXT,
     menu_item_id  INTEGER REFERENCES menu_item(id),
     order_id      INTEGER REFERENCES customer_order(id),
