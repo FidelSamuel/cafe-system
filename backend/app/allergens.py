@@ -48,7 +48,14 @@ def set_allergens(menu_item_id: int, corpo: AllergensIn, conn: DbConn):
 
 
 def gravar_alergenos(conn, menu_item_id: int, codes: list[str]) -> None:
-    """Troca a lista de alérgenos de um item já conferido."""
+    """Troca a lista de alérgenos de um item já conferido.
+
+    Mexer na lista anula a confirmação "não tem nenhum": tem de ser dada de novo.
+    """
+    conn.execute(
+        "UPDATE menu_item SET allergen_free = FALSE WHERE id = %s AND allergen_free",
+        (menu_item_id,),
+    )
     vistos = set()
     for codigo in codes:
         if codigo in vistos:

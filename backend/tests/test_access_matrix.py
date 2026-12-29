@@ -84,6 +84,7 @@ ACESSO = {
     ("POST", "/categories"): "admin",
     ("GET", "/categories"): "admin",
     ("PUT", "/categories/{category_id}"): "admin",
+    ("PUT", "/categories/order"): "admin",
     ("DELETE", "/categories/{category_id}"): "admin",
     ("PUT", "/menu-items/{menu_item_id}/category"): "admin",
 }

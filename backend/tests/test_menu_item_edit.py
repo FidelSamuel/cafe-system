@@ -27,6 +27,7 @@ def corpo(**mudancas):
         "stock_mode": "none",
         "image_url": None,
         "allergens": ["gluten"],
+        "allergen_free": False,
     }
     return base | mudancas
 
@@ -65,7 +66,7 @@ def test_campo_em_branco_conta_como_por_traduzir(api, item):
     assert r.json()["description_es"] is None
 
 
-@pytest.mark.parametrize("campo", ["allergens", "image_url", "category_id", "stock_mode"])
+@pytest.mark.parametrize("campo", ["allergens", "allergen_free", "image_url", "category_id", "stock_mode"])
 def test_esquecer_um_campo_importante_e_recusado(api, item, campo):
     """Sem isto, um pedido incompleto apagava os alérgenos sem ninguém dar por nada."""
     dados = corpo()

@@ -29,6 +29,7 @@ class PublicItemOut(BaseModel):
     image_url: str | None
     category: PublicCategoryOut | None
     allergens: list[AllergenOut]
+    allergen_free: bool
 
 
 @router.get("/public/menu", response_model=list[PublicItemOut])
@@ -36,7 +37,8 @@ def public_menu(conn: DbConn):
     itens = conn.execute(
         "SELECT m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
         "m.description_en, m.description_es, m.price, m.image_url, "
-        "c.id, c.name_pt, c.name_en, c.name_es, c.sort_order "
+        "c.id, c.name_pt, c.name_en, c.name_es, c.sort_order, "
+        "m.allergen_free "
         "FROM menu_item m "
         "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
         "LEFT JOIN category c ON c.id = m.category_id "
@@ -68,6 +70,7 @@ def public_menu(conn: DbConn):
                 else None
             ),
             allergens=por_item[r[0]],
+            allergen_free=r[14],
         )
         for r in itens
     ]

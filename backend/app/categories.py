@@ -20,6 +20,10 @@ class CategoryIn(BaseModel):
     sort_order: int = Field(default=0, ge=0, le=1000)
 
 
+class CategoryOrderIn(BaseModel):
+    ids: list[int] = Field(max_length=1000)
+
+
 class CategoryOut(BaseModel):
     id: int
     name_pt: str
@@ -89,6 +93,27 @@ def list_categories(conn: DbConn):
         "ORDER BY c.sort_order, c.name_pt, c.id"
     ).fetchall()
     return [_para_categoria(row) for row in rows]
+
+
+# Tem de vir antes de /categories/{category_id}, senão "order" seria lido como um id.
+@router.put("/categories/order", status_code=204)
+def reorder_categories(body: CategoryOrderIn, conn: DbConn):
+    existentes = conn.execute(
+        "SELECT id FROM category ORDER BY id FOR UPDATE"
+    ).fetchall()
+    # A lista tem de ter todas, uma vez cada: se alguém criou ou apagou uma categoria
+    # entretanto, quem está a ordenar estava a olhar para uma lista antiga.
+    if sorted(body.ids) != [r[0] for r in existentes]:
+        raise HTTPException(
+            status_code=409, detail="As categorias mudaram. Veja a lista de novo."
+        )
+    conn.execute(
+        "UPDATE category c SET sort_order = nova.posicao "
+        "FROM unnest(%s::int[]) WITH ORDINALITY AS nova(id, posicao) "
+        "WHERE c.id = nova.id",
+        (body.ids,),
+    )
+    return Response(status_code=204)
 
 
 @router.put("/categories/{category_id}", response_model=CategoryOut)

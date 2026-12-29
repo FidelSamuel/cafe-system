@@ -3,7 +3,13 @@ from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.allergens import gravar_alergenos
 from app.auth import AdminUser, require_admin
@@ -41,6 +47,13 @@ class MenuItemIn(BaseModel):
     stock_mode: Literal["none", "on_demand", "batch"] = "none"
     image_url: EnderecoDaFoto = None
     allergens: list[str] = []
+    allergen_free: bool = False
+
+    @model_validator(mode="after")
+    def _coerente(self):
+        if self.allergen_free and self.allergens:
+            raise ValueError("Um item com alérgenos não pode estar livre deles")
+        return self
 
 
 class MenuItemEdit(MenuItemIn):
@@ -51,6 +64,7 @@ class MenuItemEdit(MenuItemIn):
     stock_mode: Literal["none", "on_demand", "batch"]
     image_url: EnderecoDaFoto
     allergens: list[str]
+    allergen_free: bool
 
 
 class PriceIn(BaseModel):
@@ -88,6 +102,8 @@ class MenuItemSummary(BaseModel):
     active: bool = True
     missing_recipe: bool = False
     image_url: str | None = None
+    allergen_free: bool = False
+    missing_allergens: bool = False
 
 
 class MenuItemOut(MenuItemSummary):
@@ -125,6 +141,8 @@ def _montar_resumo(row) -> MenuItemSummary:
         active=row[12],
         missing_recipe=row[13],
         image_url=row[14],
+        allergen_free=row[15],
+        missing_allergens=row[16],
     )
 
 
@@ -146,7 +164,10 @@ _COLUNAS = (
     "m.id, m.name_pt, m.name_en, m.name_es, m.description_pt, "
     "m.description_en, m.description_es, m.category_id, m.price, "
     "m.stock_mode, m.stock_quantity, m.available, m.active, "
-    "s.missing_recipe, m.image_url"
+    "s.missing_recipe, m.image_url, m.allergen_free, "
+    # Nem alérgenos marcados, nem a confirmação de que não tem nenhum.
+    "(NOT m.allergen_free AND NOT EXISTS (SELECT 1 FROM menu_item_allergen a "
+    " WHERE a.menu_item_id = m.id))"
 )
 
 
@@ -157,6 +178,14 @@ def _buscar_linha(conn, menu_item_id: int):
         "WHERE m.id = %s AND m.active",
         (menu_item_id,),
     ).fetchone()
+
+
+def _gravar_alergenos(conn, menu_item_id: int, item: MenuItemIn) -> None:
+    gravar_alergenos(conn, menu_item_id, item.allergens)
+    if item.allergen_free:
+        conn.execute(
+            "UPDATE menu_item SET allergen_free = TRUE WHERE id = %s", (menu_item_id,)
+        )
 
 
 @router.post("/menu-items", status_code=201, response_model=MenuItemOut)
@@ -184,7 +213,7 @@ def create_menu_item(item: MenuItemIn, conn: DbConn):
         ).fetchone()[0]
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=422, detail="Categoria inexistente")
-    gravar_alergenos(conn, novo_id, item.allergens)
+    _gravar_alergenos(conn, novo_id, item)
     return _montar_item(conn, _buscar_linha(conn, novo_id))
 
 
@@ -257,7 +286,7 @@ def update_menu_item(
         )
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=422, detail="Categoria inexistente")
-    gravar_alergenos(conn, menu_item_id, item.allergens)
+    _gravar_alergenos(conn, menu_item_id, item)
     return _montar_item(conn, _buscar_linha(conn, menu_item_id))
 
 
