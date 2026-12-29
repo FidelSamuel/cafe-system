@@ -137,6 +137,7 @@ CREATE TABLE menu_item (
     stock_mode     TEXT NOT NULL DEFAULT 'none'
                    CHECK (stock_mode IN ('none', 'on_demand', 'batch')),
     stock_quantity INTEGER NOT NULL DEFAULT 0,      -- unidades prontas; só em 'batch'
+    allergen_free  BOOLEAN NOT NULL DEFAULT FALSE,  -- alguém CONFIRMOU que não tem nenhum dos 14
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT stock_quantity_only_for_batch

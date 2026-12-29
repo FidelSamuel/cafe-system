@@ -316,4 +316,14 @@ DO $$ BEGIN
     RAISE NOTICE 'OK T21: photo (id único e válido, tamanho limitado)';
 END $$;
 
+-- ---------------- T22: "sem alergénios" tem de ser confirmado por alguém ----------------
+INSERT INTO menu_item (name_pt, price) VALUES ('Item T22', 1);
+SELECT pg_temp.expect_error($q$ UPDATE menu_item SET allergen_free = NULL WHERE name_pt = 'Item T22' $q$);
+DO $$ BEGIN
+    IF (SELECT allergen_free FROM menu_item WHERE name_pt = 'Item T22') THEN
+        RAISE EXCEPTION 'T22 falhou: um item novo não pode nascer confirmado';
+    END IF;
+    RAISE NOTICE 'OK T22: allergen_free (nasce por confirmar)';
+END $$;
+
 ROLLBACK;
