@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/instrument-serif'
 import '@fontsource-variable/dm-sans'
 import './index.css'
-import App from './App.tsx'
+import Raiz from './Raiz.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Raiz />
   </StrictMode>,
 )

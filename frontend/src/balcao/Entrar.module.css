@@ -1,0 +1,56 @@
+.pagina {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  background: white;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+  line-height: 1.5;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.grupo input {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 2px solid #ece7e0;
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.problema {
+  color: var(--cor-destaque);
+  font-weight: 600;
+}
+
+.formulario button {
+  min-height: 60px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--cor-chocolate);
+  color: white;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.formulario button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

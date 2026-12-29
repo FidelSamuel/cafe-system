@@ -1,0 +1,46 @@
+const DESENHOS = {
+  pedido: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  panela:
+    'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM3 10h18M9 6V4M12 6V3M15 6V4',
+  certo: 'M5 12.5l4.5 4.5L19 7.5',
+  levar: 'M4 17h16M6 17a6 6 0 0 1 12 0M12 11V9M3 20h18',
+  relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  nota: 'M4 5h16v11H10l-5 4v-4H4z',
+  dinheiro:
+    'M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M6 10v4M18 10v4',
+  mao: 'M7 11V6a1.5 1.5 0 0 1 3 0v4V4.5a1.5 1.5 0 0 1 3 0V10V6a1.5 1.5 0 0 1 3 0v7c0 5-2 8-6 8-3 0-4-2-6-6-.8-1.8 1.5-2.8 3-1z',
+  mesa: 'M3 9h18M5 9l1-3h12l1 3M7 9v11M17 9v11',
+  esgotado: 'M5 7h14l-1 13H6zM9 7a3 3 0 0 1 6 0M10 12l4 4M14 12l-4 4',
+  cartao: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  telemovel: 'M8 3h8v18H8zM11 18h2',
+  fechar: 'M6 6l12 12M18 6L6 18',
+  som: 'M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+  semSom: 'M4 10v4h3l5 4V6L7 10zM16 9.5l5 5M21 9.5l-5 5',
+  sair: 'M14 4H6v16h8M10 12h10M17 9l3 3-3 3',
+}
+
+export type NomeDoIcone = keyof typeof DESENHOS
+
+type Props = { nome: NomeDoIcone; tamanho?: number }
+
+// Usa a cor do texto à volta (currentColor), por isso serve em qualquer fundo.
+function Icone({ nome, tamanho = 24 }: Props) {
+  return (
+    <svg
+      width={tamanho}
+      height={tamanho}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ flex: 'none' }}
+      aria-hidden="true"
+    >
+      <path d={DESENHOS[nome]} />
+    </svg>
+  )
+}
+
+export default Icone

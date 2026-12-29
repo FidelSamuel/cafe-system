@@ -1,0 +1,221 @@
+.conta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  width: min(420px, 46%);
+  padding: 22px;
+  border: 1px solid var(--linha);
+  border-radius: 28px;
+  overflow-y: auto;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topo h2 {
+  font-family: var(--fonte-texto);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.topo p {
+  margin-top: 4px;
+  color: var(--cor-texto-suave);
+}
+
+.numero {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 56px;
+  padding: 0 10px;
+  border-radius: 18px;
+  background: var(--cor-chocolate);
+  color: white;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.fechar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.linhas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 80px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.linhas li {
+  display: flex;
+  gap: 10px;
+}
+
+.linhas strong {
+  min-width: 22px;
+}
+
+.linhas span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vazia {
+  flex: 1;
+  color: var(--cor-texto-suave);
+  font-size: 18px;
+}
+
+.simples {
+  flex: none;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pagar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--linha);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.total strong {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.falta {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff5df;
+  color: #935a08;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pergunta {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.formas {
+  display: flex;
+  gap: 8px;
+}
+
+.formas button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 84px;
+  padding: 0;
+  border: 2px solid var(--linha);
+  border-radius: 18px;
+  background: white;
+  color: var(--cor-texto);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.formas button[aria-pressed='true'] {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.receber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  border: 0;
+  border-radius: 18px;
+  background: #2c6b3f;
+  color: white;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.receber:disabled {
+  background: #e4dfd7;
+  color: var(--cor-texto-suave);
+  cursor: default;
+}
+
+.recebido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #2c6b3f;
+  font-size: 18px;
+}
+
+.recebido .simples {
+  margin-top: 16px;
+}
+
+.grande {
+  font-family: var(--fonte-titulo);
+  font-size: 44px;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
+  .conta {
+    flex: 1;
+    width: auto;
+    margin-bottom: 12px;
+    padding: 16px;
+  }
+}

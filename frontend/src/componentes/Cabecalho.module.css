@@ -26,32 +26,6 @@
   white-space: nowrap;
 }
 
-.logotipo {
-  flex: none;
-  width: 44px;
-  height: 44px;
-}
-
-.disco {
-  fill: var(--cor-chocolate);
-}
-
-.anel {
-  fill: none;
-  stroke: var(--cor-dourado);
-  stroke-width: 1.2;
-}
-
-.letra {
-  fill: var(--cor-creme);
-  font-family: var(--fonte-titulo);
-  font-size: 56px;
-}
-
-.ponto {
-  fill: var(--cor-dourado);
-}
-
 .nome {
   font-family: var(--fonte-titulo);
   font-size: 26px;

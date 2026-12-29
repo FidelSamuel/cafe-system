@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
-import { chamarEmpregado, ErroDaApi, type TipoDeChamada } from './api'
+import {
+  buscarChamadasDaMesa,
+  chamarEmpregado,
+  ErroDaApi,
+  type TipoDeChamada,
+} from './api'
 
-// O tablet não sabe quando o empregado atendeu. Passado este tempo pode-se
-// chamar outra vez; se a chamada ainda estiver à espera, a API responde 409.
-const TEMPO_CHAMADO = 180_000
+// O botão volta ao normal quando o balcão atende. Se ninguém atender, passado
+// este tempo pode-se chamar outra vez: a API responde 409 e mantém a primeira.
+const TEMPO_CHAMADO = 300_000
+const PERGUNTAR = 10_000
 
 export type Chamada = 'parada' | 'a chamar' | 'chamado' | 'falhou'
 
@@ -16,9 +22,29 @@ export function useChamada(
 
   useEffect(() => {
     if (chamada !== 'chamado') return
-    const relogio = setTimeout(() => setChamada('parada'), TEMPO_CHAMADO)
-    return () => clearTimeout(relogio)
-  }, [chamada])
+    let ativo = true
+    const limite = setTimeout(() => setChamada('parada'), TEMPO_CHAMADO)
+
+    async function perguntar() {
+      try {
+        const porAtender = await buscarChamadasDaMesa(codigo)
+        if (ativo && !porAtender.some((outra) => outra.kind === tipo)) {
+          setChamada('parada')
+        }
+      } catch (erro) {
+        if (!ativo) return
+        if (erro instanceof ErroDaApi && erro.estado === 401) aoPerderCodigo()
+        else console.error(erro)
+      }
+    }
+    const relogio = setInterval(perguntar, PERGUNTAR)
+
+    return () => {
+      ativo = false
+      clearTimeout(limite)
+      clearInterval(relogio)
+    }
+  }, [chamada, codigo, tipo, aoPerderCodigo])
 
   async function chamar() {
     setChamada('a chamar')

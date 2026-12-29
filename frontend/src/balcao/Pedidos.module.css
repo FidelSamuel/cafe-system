@@ -1,0 +1,96 @@
+.escolher {
+  display: none;
+}
+
+.numero {
+  margin-left: auto;
+  font-size: 24px;
+}
+
+.colunas {
+  display: flex;
+  flex: 1;
+  gap: 18px;
+  min-height: 0;
+}
+
+.coluna {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 28px;
+  background: var(--fundo);
+  overflow: hidden;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 6px;
+  color: var(--cor);
+  font-family: var(--fonte-texto);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.lista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 14px 20px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+/* Num ecrã estreito vê-se uma etapa de cada vez. */
+@media (max-width: 900px) {
+  .escolher {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+
+  .escolher button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--fundo);
+    color: var(--cor);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .escolher button[aria-pressed='true'] {
+    background: var(--cor);
+    color: white;
+  }
+
+  .escolher .numero {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .coluna {
+    border-radius: 28px 28px 0 0;
+  }
+
+  .coluna[data-aberta='false'],
+  .titulo {
+    display: none;
+  }
+
+  .lista {
+    padding-top: 14px;
+  }
+}

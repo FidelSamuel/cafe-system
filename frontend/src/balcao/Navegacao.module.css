@@ -1,0 +1,88 @@
+.navegacao {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 28px;
+  border-top: 1px solid var(--linha);
+}
+
+.logotipo {
+  height: 44px;
+  margin-right: 12px;
+}
+
+.navegacao button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.navegacao button[aria-current] {
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.navegacao .som {
+  margin-left: auto;
+}
+
+.navegacao .atencao {
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.quantos {
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: var(--cor-destaque);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+/* No celular o ícone fica por cima do texto, para os cinco botões caberem. */
+@media (max-width: 900px) {
+  .navegacao {
+    gap: 4px;
+    padding: 8px 8px 12px;
+  }
+
+  .logotipo {
+    display: none;
+  }
+
+  .navegacao button {
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    min-height: 60px;
+    padding: 0;
+    font-size: 13px;
+  }
+
+  .quantos {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    min-width: 20px;
+    padding: 0 5px;
+    font-size: 12px;
+    line-height: 20px;
+  }
+}

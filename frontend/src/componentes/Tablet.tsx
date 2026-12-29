@@ -27,6 +27,8 @@ import estilos from './Tablet.module.css'
 
 const TEMPO_DO_AVISO = 2_500
 const ATUALIZAR_CONTA = 15_000
+// Curto, para um item esgotado sair depressa da frente do cliente.
+const ATUALIZAR_CARDAPIO = 15_000
 
 type Props = {
   codigo: string
@@ -44,7 +46,10 @@ function Tablet({ codigo, aoPerderCodigo, aoEscolherIdioma }: Props) {
   )
   const [aviso, setAviso] = useState<{ item: ItemCardapio } | null>(null)
 
-  const { dados: cardapio, recarregar } = useDados(buscarCardapio)
+  const { dados: cardapio, recarregar } = useDados(
+    buscarCardapio,
+    ATUALIZAR_CARDAPIO,
+  )
 
   const buscarMesa = useCallback(async (): Promise<Mesa> => {
     try {

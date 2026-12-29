@@ -16,7 +16,7 @@ export function listarCategorias(itens: ItemCardapio[]): Categoria[] {
   )
 }
 
-function simplificar(texto: string): string {
+export function simplificar(texto: string): string {
   return texto
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

@@ -1,0 +1,82 @@
+.tela {
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  min-height: 0;
+}
+
+.mesas {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  /* Espaço para o contorno da mesa escolhida não ficar cortado. */
+  margin: -7px;
+  padding: 7px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.mesa {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 150px;
+  padding: 18px;
+  border: 2px solid var(--fundo, #f4f1ec);
+  border-radius: 26px;
+  background: var(--fundo, #f4f1ec);
+  color: var(--cor, var(--cor-texto));
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mesa[data-etapa='livre'] {
+  border: 2px dashed #ddd5ca;
+  background: white;
+  color: #7a6858;
+}
+
+.mesa[data-etapa='quer pagar'] {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.mesa[aria-pressed='true'] {
+  outline: 4px solid #f0c978;
+  outline-offset: 3px;
+}
+
+.numero {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mesa strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 24px;
+}
+
+/* No celular, a conta ocupa a tela toda em vez de ficar ao lado. */
+@media (max-width: 900px) {
+  .mesas {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    padding-bottom: 20px;
+  }
+
+  .mesa {
+    height: 130px;
+  }
+
+  .tela[data-conta='true'] .mesas {
+    display: none;
+  }
+}

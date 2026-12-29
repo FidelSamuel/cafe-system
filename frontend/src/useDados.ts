@@ -39,9 +39,16 @@ export function useDados<T>(
       if (ativo) relogio = window.setTimeout(carregar, espera)
     }
 
+    // Um separador escondido fica quase parado: ao voltar a vê-lo, atualiza logo.
+    function aoVoltar() {
+      if (document.visibilityState === 'visible') setVez((v) => v + 1)
+    }
+
     carregar()
+    document.addEventListener('visibilitychange', aoVoltar)
     return () => {
       ativo = false
+      document.removeEventListener('visibilitychange', aoVoltar)
       window.clearTimeout(relogio)
     }
   }, [buscar, intervalo, vez])

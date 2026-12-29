@@ -1,0 +1,94 @@
+/* Uma cor por etapa: "--cor" no texto e no botão, "--fundo" na coluna. */
+[data-etapa='pending'] {
+  --cor: #a31f1a;
+  --fundo: #fdefee;
+}
+
+[data-etapa='preparing'] {
+  --cor: #935a08;
+  --fundo: #fff5df;
+}
+
+[data-etapa='ready'] {
+  --cor: #2c6b3f;
+  --fundo: #e8f5ec;
+}
+
+.painel {
+  --linha: #ece7e0;
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: white;
+}
+
+.conteudo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 20px 28px;
+}
+
+.semLigacao {
+  flex: none;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: var(--cor-destaque);
+  color: white;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.topo {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+.topo h1 {
+  font-size: 48px;
+}
+
+.topo p {
+  color: var(--cor-texto-suave);
+  font-size: 18px;
+}
+
+.problema {
+  flex: none;
+  padding: 14px 20px;
+  border: 2px solid var(--cor-destaque);
+  border-radius: 16px;
+  color: var(--cor-destaque);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.chamadas {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px 16px;
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .conteudo {
+    gap: 14px;
+    padding: 16px 16px 0;
+  }
+
+  .topo h1 {
+    font-size: 38px;
+  }
+
+  .topo p {
+    font-size: 16px;
+  }
+}

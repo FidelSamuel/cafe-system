@@ -86,6 +86,11 @@ export function multiplicarPreco(preco: string, quantidade: number): string {
   return ((emCentimos(preco) * quantidade) / 100).toFixed(2)
 }
 
+export function somarValores(valores: string[]): string {
+  const centimos = valores.reduce((soma, valor) => soma + emCentimos(valor), 0)
+  return (centimos / 100).toFixed(2)
+}
+
 function emCentimos(preco: string): number {
   return Math.round(Number(preco) * 100)
 }

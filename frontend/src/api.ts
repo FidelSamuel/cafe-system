@@ -76,24 +76,40 @@ export type Conta = {
 // A API respondeu, mas recusou. Sem resposta nenhuma, o erro é de outro tipo.
 export class ErroDaApi extends Error {
   readonly estado: number
+  readonly esperar: number | null
+  readonly detalhe: string | null
 
-  constructor(estado: number) {
+  constructor(
+    estado: number,
+    esperar: number | null = null,
+    detalhe: string | null = null,
+  ) {
     super(`A API respondeu ${estado}`)
     this.estado = estado
+    this.esperar = esperar
+    this.detalhe = detalhe
   }
 }
 
 const TEMPO_MAXIMO = 10_000
 
-async function chamar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+export async function chamar<T>(
+  caminho: string,
+  opcoes: RequestInit = {},
+): Promise<T> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     ...opcoes,
     signal: AbortSignal.timeout(TEMPO_MAXIMO),
   })
   if (!resposta.ok) {
-    throw new ErroDaApi(resposta.status)
+    // Quando há tentativas a mais, a API diz quantos segundos faltam.
+    const segundos = Number(resposta.headers.get('Retry-After'))
+    const corpo = await resposta.json().catch(() => null)
+    const detalhe = typeof corpo?.detail === 'string' ? corpo.detail : null
+    throw new ErroDaApi(resposta.status, segundos || null, detalhe)
   }
-  return resposta.json()
+  // 204 quer dizer "feito, sem nada para mostrar": não há JSON para ler.
+  return resposta.status === 204 ? (undefined as T) : resposta.json()
 }
 
 export function buscarCardapio(): Promise<ItemCardapio[]> {
@@ -125,6 +141,13 @@ export function enviarPedido(
 
 export function buscarPedidos(codigo: string): Promise<PedidoDaMesa[]> {
   return chamar('/device/orders', { headers: { 'X-Device-Token': codigo } })
+}
+
+// As chamadas desta mesa que o balcão ainda não atendeu.
+export function buscarChamadasDaMesa(
+  codigo: string,
+): Promise<{ kind: TipoDeChamada }[]> {
+  return chamar('/device/calls', { headers: { 'X-Device-Token': codigo } })
 }
 
 export function chamarEmpregado(

@@ -1,0 +1,58 @@
+.cartao {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 18px;
+  border-radius: 22px;
+  background: var(--cor-chocolate);
+  color: #f0c978;
+}
+
+.cartao[data-urgente='true'] {
+  background: var(--cor-destaque);
+}
+
+.texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.frase {
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.quando {
+  margin-top: 2px;
+  color: #fbeee0;
+  font-size: 14px;
+}
+
+.cartao button {
+  flex: none;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #f0c978;
+  color: var(--cor-texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cartao button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .frase {
+    font-size: 18px;
+  }
+
+  .cartao button {
+    padding: 0 18px;
+  }
+}
