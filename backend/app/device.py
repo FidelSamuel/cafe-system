@@ -17,7 +17,7 @@ from app.orders import (
     get_order,
 )
 from app.security import hash_token, new_token
-from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call
+from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call, list_calls
 
 router = APIRouter()
 
@@ -195,6 +195,14 @@ def list_device_orders(conn: DbConn, mesa: DeviceTable):
 @router.post("/device/calls", status_code=201, response_model=WaiterCallOut)
 def create_device_call(corpo: WaiterCallIn, conn: DbConn, mesa: DeviceTable):
     return create_call(mesa, corpo, conn)
+
+
+@router.get("/device/calls", response_model=list[WaiterCallOut])
+def list_device_calls(conn: DbConn, mesa: DeviceTable):
+    """Só as chamadas ainda por atender: quando uma sai daqui, o empregado já foi."""
+    return [
+        chamada for chamada in list_calls(conn) if chamada.table_number == mesa
+    ]
 
 
 @router.get("/device/bill", response_model=BillOut)

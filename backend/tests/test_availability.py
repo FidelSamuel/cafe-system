@@ -37,13 +37,17 @@ def no_cardapio(api, item_id):
     return item_id in {i["id"] for i in api.get("/public/menu").json()}
 
 
-def test_lista_traz_so_o_necessario(api, itens):
+def test_lista_traz_so_o_necessario(api, conn, itens):
+    conn.execute(
+        "UPDATE menu_item SET image_url = '/fotos/eclair.webp' WHERE id = %s", (itens["eclair"],)
+    )
     linha = next(i for i in api.get("/availability").json() if i["id"] == itens["eclair"])
     assert linha == {
         "id": itens["eclair"],
         "name_pt": "Éclair de teste",
         "category_id": itens["doces"],
         "category_name_pt": "Doces de teste",
+        "image_url": "/fotos/eclair.webp",
         "available": True,
         "missing_recipe": False,
     }

@@ -16,12 +16,14 @@ class AvailabilityOut(BaseModel):
     name_pt: str
     category_id: int | None
     category_name_pt: str | None
+    image_url: str | None
     available: bool
     missing_recipe: bool
 
 
 _CONSULTA = (
-    "SELECT m.id, m.name_pt, c.id, c.name_pt, m.available, s.missing_recipe "
+    "SELECT m.id, m.name_pt, c.id, c.name_pt, m.image_url, "
+    "m.available, s.missing_recipe "
     "FROM menu_item m "
     "JOIN menu_item_recipe_status s ON s.menu_item_id = m.id "
     "LEFT JOIN category c ON c.id = m.category_id "
@@ -35,8 +37,9 @@ def _montar(row) -> AvailabilityOut:
         name_pt=row[1],
         category_id=row[2],
         category_name_pt=row[3],
-        available=row[4],
-        missing_recipe=row[5],
+        image_url=row[4],
+        available=row[5],
+        missing_recipe=row[6],
     )
 
 
