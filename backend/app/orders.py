@@ -37,6 +37,18 @@ class PayIn(BaseModel):
     payment_method: PaymentMethod
 
 
+class PayTableIn(PayIn):
+    expected_total: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+
+
+class TablePaymentOut(BaseModel):
+    table_number: int
+    payment_method: PaymentMethod
+    total: Decimal
+    order_ids: list[int]
+    paid_at: datetime
+
+
 class OrderItemOut(BaseModel):
     menu_item_id: int | None
     name: str
@@ -138,8 +150,9 @@ def _descontar_estoque(
 
 
 def criar_pedido(pedido: OrderIn, conn, criado_por: int | None = None):
+    # A mesa é travada antes dos itens, na mesma ordem do pedido do tablet.
     mesa = conn.execute(
-        "SELECT 1 FROM cafe_table WHERE number = %s AND active",
+        "SELECT 1 FROM cafe_table WHERE number = %s AND active FOR KEY SHARE",
         (pedido.table_number,),
     ).fetchone()
     if mesa is None:
@@ -249,6 +262,7 @@ def list_orders(
     conn: DbConn,
     status: OrderStatus | None = None,
     table_number: int | None = None,
+    only_open: bool = False,
 ):
     sql = "SELECT id FROM customer_order WHERE 1 = 1"
     params: list = []
@@ -258,6 +272,8 @@ def list_orders(
     if table_number is not None:
         sql += " AND table_number = %s"
         params.append(table_number)
+    if only_open:
+        sql += " AND status NOT IN ('paid', 'cancelled')"
     sql += " ORDER BY created_at DESC, id DESC"
     rows = conn.execute(sql, params).fetchall()
     return [_buscar_pedido(conn, r[0]) for r in rows]
@@ -300,15 +316,65 @@ def pay_order(order_id: int, corpo: PayIn, conn: DbConn):
         (corpo.payment_method, order_id),
     ).fetchone()
     if pago is None:
-        existe = conn.execute(
-            "SELECT 1 FROM customer_order WHERE id = %s", (order_id,)
+        estado = conn.execute(
+            "SELECT status FROM customer_order WHERE id = %s", (order_id,)
         ).fetchone()
-        if existe is None:
+        if estado is None:
             raise HTTPException(status_code=404, detail="Pedido não encontrado")
-        raise HTTPException(
-            status_code=409, detail="Pedido não pode ser pago neste estado"
-        )
+        if estado[0] == "cancelled":
+            raise HTTPException(status_code=409, detail="Este pedido foi cancelado")
+        raise HTTPException(status_code=409, detail="Este pedido já foi pago")
     return _buscar_pedido(conn, order_id)
+
+
+@router.post("/tables/{number}/pay", response_model=TablePaymentOut)
+def pay_table(number: int, corpo: PayTableIn, conn: DbConn):
+    # Com a mesa travada, nenhum pedido novo entra nela até o pagamento terminar.
+    mesa = conn.execute(
+        "SELECT 1 FROM cafe_table WHERE number = %s FOR UPDATE", (number,)
+    ).fetchone()
+    if mesa is None:
+        raise HTTPException(status_code=404, detail="Mesa não encontrada")
+    abertos = conn.execute(
+        "SELECT id, status FROM customer_order "
+        "WHERE table_number = %s AND status NOT IN ('paid', 'cancelled') "
+        "ORDER BY id FOR UPDATE",
+        (number,),
+    ).fetchall()
+    if not abertos:
+        raise HTTPException(
+            status_code=409, detail="Esta mesa não tem nada por pagar"
+        )
+    if any(estado != "delivered" for _, estado in abertos):
+        raise HTTPException(
+            status_code=409, detail="Ainda há pedidos por entregar nesta mesa"
+        )
+    ids = [pedido_id for pedido_id, _ in abertos]
+    total = conn.execute(
+        "SELECT SUM(total)::NUMERIC(10,2) FROM v_order_total WHERE order_id = ANY(%s)",
+        (ids,),
+    ).fetchone()[0]
+    if total != corpo.expected_total:
+        raise HTTPException(
+            status_code=409, detail="A conta mudou. Confirme o novo total."
+        )
+    pago_em = conn.execute(
+        "UPDATE customer_order SET status = 'paid', payment_method = %s, paid_at = now() "
+        "WHERE id = ANY(%s) RETURNING paid_at",
+        (corpo.payment_method, ids),
+    ).fetchone()[0]
+    conn.execute(
+        "UPDATE waiter_call SET status = 'attended', attended_at = now() "
+        "WHERE table_number = %s AND kind = 'bill' AND status = 'pending'",
+        (number,),
+    )
+    return TablePaymentOut(
+        table_number=number,
+        payment_method=corpo.payment_method,
+        total=total,
+        order_ids=ids,
+        paid_at=pago_em,
+    )
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderOut)

@@ -20,6 +20,7 @@ from app.events import router as events_router
 from app.expenses import router as expenses_router
 from app.finance import router as finance_router
 from app.categories import router as categories_router
+from app.availability import router as availability_router
 
 
 app = FastAPI(title="Cafe System API")
@@ -46,6 +47,7 @@ app.include_router(events_router)
 app.include_router(expenses_router)
 app.include_router(finance_router)
 app.include_router(categories_router)
+app.include_router(availability_router)
 
 @app.get("/")
 def raiz():

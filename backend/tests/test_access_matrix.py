@@ -34,6 +34,9 @@ ACESSO = {
     ("POST", "/tables/{number}/calls"): "staff",
     ("GET", "/calls"): "staff",
     ("POST", "/calls/{call_id}/attend"): "staff",
+    ("POST", "/tables/{number}/pay"): "staff",  # a mesa inteira, tudo ou nada
+    ("GET", "/availability"): "staff",
+    ("PATCH", "/availability/{menu_item_id}"): "staff",
     # administração
     ("GET", "/ingredients"): "admin",
     ("POST", "/ingredients"): "admin",
