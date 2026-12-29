@@ -12,20 +12,22 @@
   margin-right: 12px;
 }
 
-.navegacao button {
+.navegacao button,
+.navegacao a {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 52px;
-  padding: 0 22px;
+  padding: 0 clamp(10px, 1.6vw, 22px);
   border: 0;
   border-radius: 18px;
   background: transparent;
   color: var(--cor-texto-suave);
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -58,22 +60,23 @@
 /* No celular o ícone fica por cima do texto, para os cinco botões caberem. */
 @media (max-width: 900px) {
   .navegacao {
-    gap: 4px;
-    padding: 8px 8px 12px;
+    gap: 2px;
+    padding: 8px 6px 12px;
   }
 
   .logotipo {
     display: none;
   }
 
-  .navegacao button {
+  .navegacao button,
+  .navegacao a {
     flex: 1;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
     min-height: 60px;
     padding: 0;
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .quantos {

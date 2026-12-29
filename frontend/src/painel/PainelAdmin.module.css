@@ -1,0 +1,139 @@
+.painel {
+  --linha: #ece7e0;
+
+  display: flex;
+  height: 100dvh;
+  background: white;
+}
+
+.navegacao {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 204px;
+  padding: 22px 14px;
+  border-right: 1px solid var(--linha);
+}
+
+.logotipo {
+  height: 58px;
+  padding-left: 6px;
+}
+
+.navegacao a,
+.navegacao button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navegacao [aria-current] {
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.balcao {
+  margin-top: auto;
+}
+
+.conteudo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px 28px 0;
+}
+
+.problema {
+  flex: none;
+  padding: 14px 20px;
+  border: 2px solid var(--cor-destaque);
+  border-radius: 16px;
+  color: var(--cor-destaque);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aviso {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 16px;
+  background: #e8f5ec;
+  color: #2c6b3f;
+  font-weight: 600;
+}
+
+.aviso p {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.aviso button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 13px;
+  background: white;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aviso button:last-child {
+  padding: 0;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .painel {
+    flex-direction: column-reverse;
+  }
+
+  .navegacao {
+    flex-direction: row;
+    width: 100%;
+    padding: 8px 8px 12px;
+    border-top: 1px solid var(--linha);
+    border-right: 0;
+  }
+
+  .logotipo {
+    display: none;
+  }
+
+  .navegacao a,
+  .navegacao button {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+
+  .conteudo {
+    gap: 14px;
+    min-height: 0;
+    padding: 16px 16px 0;
+  }
+}

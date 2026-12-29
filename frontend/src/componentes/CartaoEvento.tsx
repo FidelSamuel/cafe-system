@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Evento } from '../api'
+import { enderecoDaFoto, type Evento } from '../api'
 import { formatarDiaDaSemana, formatarQuando } from '../formatar'
 import { useIdioma } from '../idioma'
 import estilos from './CartaoEvento.module.css'
@@ -34,7 +34,7 @@ function CartaoEvento({ evento, aoAbrir }: Props) {
         <div className={estilos.moldura}>
           <img
             className={estilos.foto}
-            src={evento.image_url}
+            src={enderecoDaFoto(evento.image_url)}
             alt=""
             onError={() => setFotoFalhou(true)}
           />

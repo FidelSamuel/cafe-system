@@ -1,0 +1,252 @@
+.linha {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 8px 14px 8px 9px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+}
+
+.foto {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: #f0e7da;
+  overflow: hidden;
+}
+
+.foto span {
+  font-size: 30px;
+}
+
+.nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.nome strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nome span {
+  display: block;
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.falta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  padding: 5px 11px 5px 8px;
+  border-radius: 14px;
+  background: #fff5df;
+  color: #935a08;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.preco,
+.editar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  color: var(--cor-texto);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.preco {
+  min-width: 104px;
+  border: 1px solid var(--linha);
+  background: white;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.editar {
+  padding: 0 18px;
+  border: 0;
+  background: #f4f1ec;
+  font-weight: 600;
+}
+
+.mudar {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.mudar input {
+  width: 92px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--cor-chocolate);
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mudar input[aria-invalid='true'] {
+  border-color: var(--cor-destaque);
+}
+
+.mudar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.mudar button[type='submit'] {
+  background: #2c6b3f;
+  color: white;
+}
+
+.mudar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.venda {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 146px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2c6b3f;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.venda[data-escondido='true'] {
+  color: #935a08;
+}
+
+.venda[aria-checked='false'] {
+  color: var(--cor-destaque);
+}
+
+.venda:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.interruptor {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
+  background: #b9ada0;
+}
+
+.interruptor::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  content: '';
+  transition: transform 0.15s;
+}
+
+.venda[aria-checked='true'] .interruptor {
+  background: #2c6b3f;
+}
+
+.venda[aria-checked='true'] .interruptor::after {
+  transform: translateX(24px);
+}
+
+/* Conta a largura da lista, e não a da janela: o menu ao lado também ocupa espaço.
+   Primeiro desce só o aviso, para o nome ter sempre lugar. */
+@container (max-width: 860px) {
+  .linha {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .falta {
+    order: 1;
+    width: calc(100% - 74px);
+    max-width: none;
+    margin-left: 74px;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* Numa lista mesmo estreita, os botões descem para uma linha só deles. */
+@container (max-width: 600px) {
+  .linha {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .nome {
+    flex-basis: calc(100% - 80px);
+  }
+
+  .falta {
+    order: 0;
+    width: 100%;
+    margin-left: 0;
+    padding: 5px 11px 5px 8px;
+    background: #fff5df;
+  }
+
+  .preco {
+    min-width: 82px;
+    font-size: 17px;
+  }
+
+  .editar {
+    margin-left: auto;
+    padding: 0 13px;
+  }
+
+  .venda {
+    width: auto;
+  }
+
+  .mudar {
+    width: 100%;
+  }
+
+  .mudar input {
+    flex: 1;
+  }
+}

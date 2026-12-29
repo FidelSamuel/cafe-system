@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { enderecoDaFoto } from '../api'
 import estilos from './Foto.module.css'
 
 type Props = {
@@ -19,7 +20,7 @@ function Foto({ endereco, nome }: Props) {
   return (
     <img
       className={estilos.foto}
-      src={endereco}
+      src={enderecoDaFoto(endereco)}
       alt=""
       onError={() => setFalhou(true)}
     />

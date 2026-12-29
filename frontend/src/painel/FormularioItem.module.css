@@ -1,0 +1,355 @@
+.formulario {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.topo h1 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 40px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voltar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.meio {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 28px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+}
+
+.campos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.campos h2 {
+  margin-bottom: 12px;
+  font-family: var(--fonte-texto);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.idiomas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.idiomas fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.idiomas legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.idiomas legend svg {
+  color: #2c6b3f;
+}
+
+.idiomas [data-falta='true'] legend svg {
+  color: #935a08;
+}
+
+.campos input:not([type='radio']),
+.campos textarea,
+.campos select {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 2px solid var(--linha);
+  border-radius: 14px;
+  background: white;
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.idiomas [data-falta='true'] :placeholder-shown {
+  border-color: #ebc98a;
+  background: #fffbf2;
+}
+
+.campos input[aria-invalid='true'] {
+  border-color: var(--cor-destaque);
+}
+
+.lado {
+  display: flex;
+  gap: 16px;
+}
+
+.lado label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.preco {
+  flex: none;
+  width: 130px;
+}
+
+.categoria {
+  flex: 1;
+  min-width: 0;
+}
+
+.erro {
+  color: var(--cor-destaque);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.escolhas button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 24px;
+  background: white;
+  color: var(--cor-texto);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.escolhas button[aria-pressed='true'] {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: white;
+}
+
+.modos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.modos label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 72px;
+  padding: 13px 15px;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.modos strong {
+  color: var(--cor-texto);
+  font-size: 16px;
+}
+
+/* A bolinha fica invisível, mas continua a funcionar com o teclado. */
+.modos input {
+  position: absolute;
+  opacity: 0;
+}
+
+.modos label:has(:checked) {
+  border-color: var(--cor-chocolate);
+  background: #fbf7f1;
+}
+
+.modos label:has(:focus-visible) {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
+}
+
+.receita {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #fff5df;
+  color: #935a08;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.previsao {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 300px;
+}
+
+.previsao > p:first-child {
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.previsao ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.botoesDaFoto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.botoesDaFoto button,
+.fundo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fundo {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -28px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--linha);
+}
+
+.fundo p {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fundo .retirar {
+  padding: 0 8px;
+  border-color: transparent;
+  color: var(--cor-destaque);
+}
+
+.fundo .cancelar {
+  margin-left: auto;
+}
+
+.fundo .guardar {
+  border-color: #2c6b3f;
+  background: #2c6b3f;
+  color: white;
+}
+
+.fundo .perder {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.formulario button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* No celular a foto vem primeiro: é por ela que se começa. */
+@media (max-width: 900px) {
+  .topo h1 {
+    font-size: 32px;
+  }
+
+  .meio {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .campos {
+    flex: none;
+  }
+
+  .previsao {
+    position: static;
+    order: -1;
+    width: auto;
+  }
+
+  .fundo {
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 10px 16px;
+  }
+
+  .fundo .cancelar {
+    display: none;
+  }
+
+  .fundo .guardar {
+    flex: 1;
+  }
+}

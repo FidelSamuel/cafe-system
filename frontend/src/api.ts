@@ -98,8 +98,8 @@ export async function chamar<T>(
   opcoes: RequestInit = {},
 ): Promise<T> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
-    ...opcoes,
     signal: AbortSignal.timeout(TEMPO_MAXIMO),
+    ...opcoes,
   })
   if (!resposta.ok) {
     // Quando há tentativas a mais, a API diz quantos segundos faltam.
@@ -110,6 +110,11 @@ export async function chamar<T>(
   }
   // 204 quer dizer "feito, sem nada para mostrar": não há JSON para ler.
   return resposta.status === 204 ? (undefined as T) : resposta.json()
+}
+
+// As fotos enviadas pelo painel estão na API; as outras, na pasta do site.
+export function enderecoDaFoto(endereco: string): string {
+  return endereco.startsWith('/photos/') ? `${API_URL}${endereco}` : endereco
 }
 
 export function buscarCardapio(): Promise<ItemCardapio[]> {

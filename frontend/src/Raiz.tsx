@@ -1,16 +1,15 @@
 import { lazy, Suspense } from 'react'
 import App from './App'
 
-// lazy: o tablet do cliente nunca descarrega o código do balcão.
+// lazy: o tablet do cliente nunca descarrega o código do balcão nem do painel.
 const Balcao = lazy(() => import('./balcao/Balcao'))
-const noBalcao = /^\/balcao\/?$/.test(window.location.pathname)
+const Painel = lazy(() => import('./painel/Painel'))
+const caminho = window.location.pathname.replace(/\/$/, '')
 
 function Raiz() {
-  if (!noBalcao) return <App />
+  if (caminho !== '/balcao' && caminho !== '/painel') return <App />
   return (
-    <Suspense>
-      <Balcao />
-    </Suspense>
+    <Suspense>{caminho === '/balcao' ? <Balcao /> : <Painel />}</Suspense>
   )
 }
 

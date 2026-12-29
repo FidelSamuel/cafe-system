@@ -14,11 +14,19 @@ type Props = {
   tela: Tela
   avisos: Record<Tela, number>
   som: { ligado: boolean; bloqueado: boolean; alternar: () => void }
+  eAdmin: boolean
   aoEscolher: (tela: Tela) => void
   aoSair: () => void
 }
 
-function Navegacao({ tela, avisos, som, aoEscolher, aoSair }: Props) {
+function Navegacao({
+  tela,
+  avisos,
+  som,
+  eAdmin,
+  aoEscolher,
+  aoSair,
+}: Props) {
   const aTocar = som.ligado && !som.bloqueado
 
   return (
@@ -46,8 +54,15 @@ function Navegacao({ tela, avisos, som, aoEscolher, aoSair }: Props) {
         onClick={som.alternar}
       >
         <Icone nome={aTocar ? 'som' : 'semSom'} />
-        {som.bloqueado ? 'Ativar som' : aTocar ? 'Som ligado' : 'Sem som'}
+        {som.bloqueado ? 'Ativar som' : aTocar ? 'Com som' : 'Sem som'}
       </button>
+      {/* Só para poupar um caminho sem saída: quem barra o painel é a API. */}
+      {eAdmin && (
+        <a href="/painel">
+          <Icone nome="painel" />
+          Painel
+        </a>
+      )}
       <button type="button" onClick={aoSair}>
         <Icone nome="sair" />
         Sair

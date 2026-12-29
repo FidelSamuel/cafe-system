@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useToqueSeguro } from '../useToqueSeguro'
-import { atenderChamada, type Chamada } from './apiBalcao'
+import { useDados } from '../useDados'
+import { atenderChamada, buscarConta, type Chamada } from './apiBalcao'
 import CartaoChamada from './CartaoChamada'
 import { montarMesas } from './contas'
 import Esgotados from './Esgotados'
@@ -31,6 +32,9 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
   const [tela, setTela] = useState<Tela>('pedidos')
   const [mesaAberta, setMesaAberta] = useState<number | null>(null)
   const som = useSom()
+  const { dados: conta } = useDados(
+    useCallback(() => buscarConta(sessao), [sessao]),
+  )
   const { ligado, tocar } = som
 
   const avisar = useCallback(
@@ -139,6 +143,7 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
           esgotados: 0,
         }}
         som={som}
+        eAdmin={conta.fase === 'pronto' && conta.valor.role === 'admin'}
         aoEscolher={(nova) => irPara(nova)}
         aoSair={aoSair}
       />

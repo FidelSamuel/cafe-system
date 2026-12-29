@@ -5,6 +5,7 @@ import { entrar } from './apiBalcao'
 import estilos from './Entrar.module.css'
 
 type Props = {
+  titulo: string
   terminou: boolean
   aoEntrar: (sessao: string) => void
 }
@@ -22,7 +23,7 @@ function explicar(erro: unknown): string {
   return 'Não foi possível entrar. Tente de novo daqui a pouco.'
 }
 
-function Entrar({ terminou, aoEntrar }: Props) {
+function Entrar({ titulo, terminou, aoEntrar }: Props) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [aEntrar, setAEntrar] = useState(false)
@@ -45,7 +46,7 @@ function Entrar({ terminou, aoEntrar }: Props) {
     <main className={estilos.pagina}>
       <form className={estilos.formulario} onSubmit={submeter}>
         <Logotipo />
-        <h1>Balcão</h1>
+        <h1>{titulo}</h1>
         {terminou && <p>A sessão terminou. Entre outra vez para continuar.</p>}
         <label className={estilos.grupo}>
           E-mail

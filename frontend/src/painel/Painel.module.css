@@ -1,0 +1,35 @@
+.aviso {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  min-height: 100dvh;
+  max-width: 448px;
+  margin: 0 auto;
+  padding: 24px;
+  background: white;
+  box-shadow: 0 0 0 100vmax white;
+  clip-path: inset(0 -100vmax);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.aviso a,
+.aviso button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border: 2px solid var(--cor-chocolate);
+  border-radius: 18px;
+  background: white;
+  color: var(--cor-chocolate);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.aviso a {
+  background: var(--cor-chocolate);
+  color: white;
+}

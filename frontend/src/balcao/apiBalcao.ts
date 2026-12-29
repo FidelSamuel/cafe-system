@@ -37,12 +37,12 @@ export type Chamada = {
   created_at: string
 }
 
-function comSessao(sessao: string) {
+export function comSessao(sessao: string) {
   return { Authorization: `Bearer ${sessao}` }
 }
 
-function enviar<T>(
-  metodo: 'POST' | 'PATCH',
+export function enviar<T>(
+  metodo: 'POST' | 'PUT' | 'PATCH',
   caminho: string,
   corpo: object,
   sessao?: string,
@@ -62,6 +62,12 @@ export function entrar(
   senha: string,
 ): Promise<{ token: string }> {
   return enviar('POST', '/auth/login', { email, password: senha })
+}
+
+export type Conta = { email: string; role: 'admin' | 'staff' }
+
+export function buscarConta(sessao: string): Promise<Conta> {
+  return chamar('/auth/me', { headers: comSessao(sessao) })
 }
 
 export function sair(sessao: string): Promise<void> {
