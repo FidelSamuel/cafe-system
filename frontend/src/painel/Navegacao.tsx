@@ -3,7 +3,7 @@ import Icone, { type NomeDoIcone } from '../balcao/Icone'
 import Logotipo from '../componentes/Logotipo'
 import estilos from './Navegacao.module.css'
 
-export type Area = 'menu' | 'eventos' | 'stock'
+export type Area = 'menu' | 'eventos' | 'stock' | 'financas'
 
 type Props = { area: Area; aoSair: () => void }
 
@@ -11,6 +11,7 @@ const SECCOES: { chave: Area; nome: string; icone: NomeDoIcone }[] = [
   { chave: 'menu', nome: 'Menu', icone: 'garfo' },
   { chave: 'eventos', nome: 'Eventos', icone: 'calendario' },
   { chave: 'stock', nome: 'Stock', icone: 'caixa' },
+  { chave: 'financas', nome: 'Finanças', icone: 'euro' },
 ]
 
 // A mesma largura que no CSS: a partir daqui o menu cabe sempre ao lado.

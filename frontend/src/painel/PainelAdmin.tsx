@@ -8,6 +8,7 @@ import ListaDoMenu from './ListaDoMenu'
 import Navegacao, { type Area } from './Navegacao'
 import EditarEvento from '../eventos/EditarEvento'
 import ListaDeEventos from '../eventos/ListaDeEventos'
+import Financas from '../financas/Financas'
 import Receita from '../stock/Receita'
 import Stock from '../stock/Stock'
 import {
@@ -31,9 +32,15 @@ const AREAS: Partial<Record<Caminho['tela'], Area>> = {
   eventos: 'eventos',
   evento: 'eventos',
   stock: 'stock',
+  financas: 'financas',
 }
 
-const COM_AVISO: Caminho['tela'][] = ['lista', 'eventos', 'stock']
+const COM_AVISO: Caminho['tela'][] = [
+  'lista',
+  'eventos',
+  'stock',
+  'financas',
+]
 
 type Aviso = { texto: string; retirado?: ItemDoPainel }
 
@@ -150,6 +157,13 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
               setAviso({ texto })
               irParaEventos()
             }}
+          />
+        )}
+        {caminho.tela === 'financas' && (
+          <Financas
+            {...comum}
+            versao={versao}
+            aoAvisar={(texto) => setAviso({ texto })}
           />
         )}
         {caminho.tela === 'stock' && (

@@ -1,0 +1,271 @@
+.resumo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.resumo > * {
+  flex: none;
+}
+
+.resumo h2 {
+  font-family: var(--fonte-texto);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.numeros section {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.numeros h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.numeros strong {
+  display: block;
+  margin: 7px 0 8px;
+  color: var(--cor-texto);
+  font-size: 34px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.numeros p span {
+  display: block;
+}
+
+.numeros p {
+  line-height: 1.4;
+}
+
+.numeros .resultado {
+  border-color: var(--cor-chocolate);
+  background: var(--cor-chocolate);
+  color: #eadccb;
+}
+
+.numeros .resultado strong {
+  color: white;
+}
+
+.numeros .resultado[data-perde='true'] {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.numeros button {
+  min-height: 48px;
+  margin: -12px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.vendas,
+.fim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+}
+
+.fim {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+  container-type: inline-size;
+}
+
+.cartao > p {
+  color: var(--cor-texto-suave);
+  line-height: 1.45;
+}
+
+.dia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px;
+}
+
+.dia h2 {
+  text-align: center;
+}
+
+.dia h2 span {
+  display: block;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.dia button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.dia button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.seguinte svg {
+  transform: scaleX(-1);
+}
+
+.cartao dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.cartao dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cartao dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cartao dl .total {
+  padding-top: 10px;
+  border-top: 1px solid var(--linha);
+  color: var(--cor-texto-suave);
+}
+
+.cartao dl .total dd {
+  color: var(--cor-texto);
+  font-size: 20px;
+}
+
+.resumo .nota {
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.cartao ul {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.cartao li strong {
+  min-width: 84px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.cartao i {
+  display: block;
+  min-width: 3px;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+  background: #b07a1e;
+}
+
+.descarregar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  margin-top: auto;
+  border: 2px solid var(--linha);
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.descarregar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@container (max-width: 860px) {
+  .vendas,
+  .fim {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* No celular, o resultado ocupa a linha toda e os outros dois ficam lado a lado. */
+@container (max-width: 640px) {
+  .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .numeros section {
+    padding: 14px 16px;
+  }
+
+  .numeros .resultado {
+    grid-column: 1 / -1;
+  }
+
+  .numeros section:not(.resultado) strong {
+    font-size: 22px;
+  }
+
+  .cartao {
+    padding: 16px;
+  }
+}

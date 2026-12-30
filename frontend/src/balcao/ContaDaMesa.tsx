@@ -10,7 +10,7 @@ const FORMAS: { forma: FormaDePagamento; nome: string; icone: NomeDoIcone }[] =
   [
     { forma: 'cash', nome: 'Dinheiro', icone: 'dinheiro' },
     { forma: 'card', nome: 'Multibanco', icone: 'cartao' },
-    { forma: 'mbway', nome: 'MB Way', icone: 'telemovel' },
+    { forma: 'mbway', nome: 'MB WAY', icone: 'telemovel' },
   ]
 
 type Props = {

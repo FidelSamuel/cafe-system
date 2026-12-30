@@ -1,0 +1,189 @@
+.lucro {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.lucro > * {
+  flex: none;
+}
+
+.nota,
+.legenda {
+  color: var(--cor-texto-suave);
+  line-height: 1.45;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 15px;
+}
+
+.legenda span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.legenda span::before {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #cfc6bb;
+  content: '';
+}
+
+.legenda [data-cor='fica']::before {
+  background: #2c6b3f;
+}
+
+.legenda p {
+  margin-left: auto;
+}
+
+.lucro ul {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lucro a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 74px;
+  padding: 10px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.lucro a:hover {
+  background: #fbf9f5;
+}
+
+.nome {
+  flex: none;
+  width: 210px;
+}
+
+.nome strong,
+.nome span,
+.conta strong,
+.conta span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.nome strong,
+.conta strong {
+  font-size: 18px;
+}
+
+.nome span,
+.conta span {
+  margin-top: 2px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.barra {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  height: 14px;
+}
+
+.barra span {
+  border-radius: 4px 0 0 4px;
+  background: #cfc6bb;
+}
+
+.barra span + span {
+  flex: 1;
+  border-radius: 0 4px 4px 0;
+  background: #2c6b3f;
+}
+
+.conta {
+  flex: none;
+  min-width: 110px;
+  text-align: right;
+}
+
+.conta[data-perde='true'] strong {
+  color: var(--cor-destaque);
+}
+
+.semCusto {
+  padding: 16px 18px;
+  border: 1px solid #ebd3a4;
+  border-radius: 22px;
+  background: #fff5df;
+}
+
+.semCusto h2 {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #935a08;
+  font-family: var(--fonte-texto);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.semCusto a {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-height: 52px;
+  border-color: #ebd3a4;
+  border-radius: 14px;
+  background: white;
+}
+
+.semCusto a strong {
+  flex: 1 1 120px;
+  overflow-wrap: anywhere;
+}
+
+.semCusto a span {
+  color: #935a08;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@container (max-width: 640px) {
+  .lucro li a {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .nome {
+    flex: 1;
+    width: auto;
+  }
+
+  .barra {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .legenda p {
+    width: 100%;
+    margin-left: 0;
+  }
+}

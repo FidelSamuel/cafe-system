@@ -11,7 +11,7 @@ import type {
 } from './apiPainel'
 import CamposDeIdioma from './CamposDeIdioma'
 import EscolherFoto from './EscolherFoto'
-import { escreverPreco, lerPreco } from './itens'
+import { escreverPreco, lerPreco, TITULO_DA_PREVISAO } from './itens'
 import { irPara } from './useCaminho'
 import { useFoto } from './useFoto'
 import { useSegurarSaida } from './useSegurarSaida'
@@ -262,7 +262,7 @@ function FormularioItem({
         </div>
 
         <aside className={estilos.previsao}>
-          <p>É assim que o cliente vê</p>
+          <p>{TITULO_DA_PREVISAO[idioma]}</p>
           <IdiomaContext value={idioma}>
             {/* inert: é só para ver, os botões do cartão não funcionam aqui. */}
             <ul inert>

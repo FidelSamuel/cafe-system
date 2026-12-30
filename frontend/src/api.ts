@@ -95,10 +95,11 @@ export class ErroDaApi extends Error {
 
 const TEMPO_MAXIMO = 10_000
 
-export async function chamar<T>(
+// Faz o pedido e transforma uma recusa da API num ErroDaApi.
+export async function pedir(
   caminho: string,
   opcoes: RequestInit = {},
-): Promise<T> {
+): Promise<Response> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     signal: AbortSignal.timeout(TEMPO_MAXIMO),
     ...opcoes,
@@ -110,6 +111,14 @@ export async function chamar<T>(
     const detalhe = typeof corpo?.detail === 'string' ? corpo.detail : null
     throw new ErroDaApi(resposta.status, segundos || null, detalhe)
   }
+  return resposta
+}
+
+export async function chamar<T>(
+  caminho: string,
+  opcoes: RequestInit = {},
+): Promise<T> {
+  const resposta = await pedir(caminho, opcoes)
   // 204 quer dizer "feito, sem nada para mostrar": não há JSON para ler.
   return resposta.status === 204 ? (undefined as T) : resposta.json()
 }

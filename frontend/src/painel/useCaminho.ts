@@ -6,11 +6,13 @@ export type Caminho =
   | { tela: 'item'; id: number | null }
   | { tela: 'receita'; id: number }
   | { tela: 'stock' }
+  | { tela: 'financas' }
   | { tela: 'eventos' }
   | { tela: 'evento'; id: number | null; copiar: boolean }
 
 function ler(): Caminho {
   if (window.location.hash === '#/stock') return { tela: 'stock' }
+  if (window.location.hash === '#/financas') return { tela: 'financas' }
   if (window.location.hash === '#/menu/categorias') {
     return { tela: 'categorias' }
   }

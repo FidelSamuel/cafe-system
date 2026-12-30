@@ -1,0 +1,174 @@
+.despesas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.despesas > * {
+  flex: none;
+}
+
+.lembrar {
+  padding: 16px 18px;
+  border: 1px solid #ebd3a4;
+  border-radius: 22px;
+  background: #fff5df;
+}
+
+.lembrar h2 {
+  display: flex;
+  gap: 10px;
+  color: #935a08;
+  font-family: var(--fonte-texto);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lembrar ul,
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lembrar ul {
+  margin-top: 10px;
+}
+
+.lembrar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.lembrar p {
+  flex: 1;
+  min-width: 180px;
+}
+
+.lembrar strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.lembrar p span {
+  display: block;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.lembrar button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid #ebd3a4;
+  border-radius: 14px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lembrar .dispensar {
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  color: #935a08;
+  font-weight: 600;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+
+.filtros > strong {
+  margin-left: auto;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.lista button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 70px;
+  padding: 10px 16px 10px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: white;
+  color: var(--cor-texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista button:hover {
+  background: #fbf9f5;
+}
+
+.lista svg {
+  color: var(--cor-texto-suave);
+}
+
+.dia {
+  flex: none;
+  width: 136px;
+  color: var(--cor-texto-suave);
+}
+
+.nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.nome strong,
+.nome span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.nome strong {
+  font-size: 17px;
+}
+
+.nome span {
+  margin-top: 2px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.lista button > strong {
+  flex: none;
+  font-size: 18px;
+}
+
+@container (max-width: 560px) {
+  .lista button {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    padding: 12px 14px;
+  }
+
+  .dia {
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .lista svg {
+    display: none;
+  }
+}

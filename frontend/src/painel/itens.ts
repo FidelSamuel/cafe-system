@@ -1,5 +1,12 @@
 import type { ItemDoPainel } from './apiPainel'
 
+// A previsão segue a língua em que se está a escrever: convém dizê-lo.
+export const TITULO_DA_PREVISAO = {
+  pt: 'É assim que o cliente vê',
+  en: 'É assim que o cliente vê, em inglês',
+  es: 'É assim que o cliente vê, em espanhol',
+}
+
 type Traduzivel = Pick<
   ItemDoPainel,
   | 'name_en'

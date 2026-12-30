@@ -1,0 +1,94 @@
+.topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.topo h1 {
+  font-size: 48px;
+}
+
+.nova {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cor-destaque);
+  color: white;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.barra {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mes strong {
+  min-width: 176px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.mes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.mes button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.seguinte svg {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 900px) {
+  .topo h1 {
+    font-size: 38px;
+  }
+
+  .nova {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .barra > * {
+    width: 100%;
+  }
+
+  .barra > :first-child {
+    width: calc(100% + 32px);
+  }
+
+  .mes {
+    justify-content: space-between;
+  }
+}

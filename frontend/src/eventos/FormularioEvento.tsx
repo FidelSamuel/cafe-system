@@ -4,6 +4,7 @@ import EventoCompleto from '../componentes/EventoCompleto'
 import { formatarDiaDaSemana } from '../formatar'
 import { IdiomaContext, type Idioma } from '../idioma'
 import CamposDeIdioma from '../painel/CamposDeIdioma'
+import { TITULO_DA_PREVISAO } from '../painel/itens'
 import EscolherFoto from '../painel/EscolherFoto'
 import { irParaEventos } from '../painel/useCaminho'
 import { useFoto } from '../painel/useFoto'
@@ -148,7 +149,7 @@ function FormularioEvento({
         </div>
 
         <aside className={formulario.previsao}>
-          <p>É assim que o cliente vê</p>
+          <p>{TITULO_DA_PREVISAO[idioma]}</p>
           <IdiomaContext value={idioma}>
             <ul className={estilos.previsao} inert>
               <EventoCompleto
