@@ -64,3 +64,23 @@
   text-align: left;
   cursor: pointer;
 }
+
+@media (max-width: 560px) {
+  .conteudo {
+    padding: 20px 16px;
+  }
+
+  .barra {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 10px 16px;
+  }
+
+  .verPedido {
+    gap: 8px;
+    min-width: 0;
+    padding: 0 18px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+}

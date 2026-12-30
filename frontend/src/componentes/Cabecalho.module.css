@@ -40,3 +40,28 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
+
+/* Celular: o nome numa linha, a mesa e o idioma na outra. */
+@media (max-width: 560px) {
+  .cabecalho {
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+
+  .nome {
+    font-size: 24px;
+  }
+
+  .lema {
+    display: none;
+  }
+
+  .direita {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .mesa {
+    padding: 10px 16px;
+  }
+}

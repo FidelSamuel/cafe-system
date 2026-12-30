@@ -120,3 +120,11 @@
     font-size: 42px;
   }
 }
+
+/* Celular: o botão de adicionar tem uma linha só para ele. */
+@media (max-width: 560px) {
+  .guardar {
+    flex: 1 1 240px;
+    padding: 0 22px;
+  }
+}
