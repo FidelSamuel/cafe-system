@@ -13,7 +13,7 @@ def test_admin_cria_conta_staff_que_consegue_entrar(anon_api, login_as):
     )
     assert r.status_code == 201
     corpo = r.json()
-    assert set(corpo) == {"id", "email", "role", "active"}
+    assert set(corpo) == {"id", "name", "email", "role", "active"}
     assert corpo["email"] == "balcao@cafe.test"
     assert corpo["role"] == "staff" and corpo["active"] is True
 
@@ -68,7 +68,7 @@ def test_lista_de_contas_nao_mostra_hash(anon_api, login_as):
     assert r.status_code == 200
     assert len(r.json()) >= 1
     for conta in r.json():
-        assert set(conta) == {"id", "email", "role", "active"}
+        assert set(conta) == {"id", "name", "email", "role", "active"}
 
 
 def test_staff_nao_cria_conta(anon_api, login_as, conn):

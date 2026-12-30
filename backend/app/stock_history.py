@@ -30,7 +30,7 @@ def stock_history(conn: DbConn, limit: Annotated[int, Query(ge=1, le=500)] = 100
     """As últimas mudanças, dos ingredientes e dos produtos prontos, juntas."""
     rows = conn.execute(
         "SELECT x.kind, x.id, x.name, x.unit, x.type, x.quantity, x.unit_cost, "
-        "       x.note, o.order_number, u.email, x.created_at "
+        "       x.note, o.order_number, COALESCE(u.name, u.email), x.created_at "
         "FROM ("
         "  SELECT 'ingredient' AS kind, m.id, i.name, i.unit, m.type, m.quantity, "
         "         m.unit_cost, m.note, m.order_id, m.created_by, m.created_at "
