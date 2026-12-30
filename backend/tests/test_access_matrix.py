@@ -44,7 +44,7 @@ ACESSO = {
     ("PUT", "/ingredients/{ingredient_id}"): "admin",
     ("POST", "/ingredients/{ingredient_id}/entries"): "admin",
     ("POST", "/ingredients/{ingredient_id}/count"): "admin",
-    ("POST", "/menu-items/{menu_item_id}/count"): "admin",
+    ("POST", "/menu-items/{menu_item_id}/count"): "staff",  # quem está ao balcão é que os vê
     ("GET", "/stock/history"): "admin",
     ("GET", "/menu-items"): "admin",
     ("POST", "/menu-items"): "admin",

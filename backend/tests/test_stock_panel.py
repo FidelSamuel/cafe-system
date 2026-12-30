@@ -246,6 +246,26 @@ def test_funcionario_regista_a_fornada_mas_nao_ve_custos(anon_api, login_as, con
     assert anon_api.get("/ingredients", headers=staff).status_code == 403
 
 
+def test_funcionario_conta_os_prontos_e_fica_registado(anon_api, login_as, conn):
+    admin, staff = login_as("admin"), login_as("staff")
+    b = anon_api.post(
+        "/menu-items", json={"name_pt": "Bola C", "price": "1", "stock_mode": "batch"}, headers=admin
+    ).json()["id"]
+    r = anon_api.post(f"/menu-items/{b}/count", json={"counted": 4}, headers=staff)
+    assert r.json() == {"before": 0, "counted": 4, "difference": 4}
+    assert conn.execute(
+        "SELECT m.type::text, u.role FROM item_stock_movement m JOIN app_user u ON u.id = m.created_by"
+    ).fetchall() == [("ajuste", "staff")]
+
+
+def test_uma_fornada_poe_outra_vez_a_venda(api, bola, farinha):
+    receita(api, bola, 1, (farinha, "50"))
+    api.patch(f"/availability/{bola}", json={"available": False})
+    api.post(f"/menu-items/{bola}/production", json={"quantity": 3})
+    linha = next(i for i in api.get("/availability").json() if i["id"] == bola)
+    assert (linha["available"], linha["ready"]) == (True, 3)
+
+
 # ---------- histórico ----------
 
 def test_historico_junta_ingredientes_e_produtos(api, conn, bola, farinha):

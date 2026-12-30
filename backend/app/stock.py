@@ -48,16 +48,6 @@ class CountOut(BaseModel):
     difference: Decimal
 
 
-class ItemCountIn(BaseModel):
-    counted: int = Field(ge=0, le=100000)
-
-
-class ItemCountOut(BaseModel):
-    before: int
-    counted: int
-    difference: int
-
-
 def _escrever(quantidade: Decimal, unidade: str) -> str:
     """2000 g -> "2 kg"; 1500 ml -> "1,5 L"; 12 un -> "12 un."."""
     maior = {"g": "kg", "ml": "L"}.get(unidade)
@@ -146,27 +136,3 @@ def count_ingredient(
             (ingredient_id, diferenca, admin.id),
         )
     return CountOut(before=row[0], counted=corpo.counted, difference=diferenca)
-
-
-@router.post("/menu-items/{menu_item_id}/count", response_model=ItemCountOut)
-def count_menu_item(
-    menu_item_id: int, corpo: ItemCountIn, conn: DbConn, admin: AdminUser
-):
-    row = conn.execute(
-        "SELECT stock_quantity, stock_mode FROM menu_item "
-        "WHERE id = %s AND active FOR UPDATE",
-        (menu_item_id,),
-    ).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Item não encontrado")
-    if row[1] != "batch":
-        raise HTTPException(status_code=409, detail="O item não é produzido em lote")
-    diferenca = corpo.counted - row[0]
-    if diferenca != 0:
-        conn.execute(
-            "INSERT INTO item_stock_movement "
-            "(menu_item_id, type, quantity, note, created_by) "
-            "VALUES (%s, 'ajuste', %s, 'Contagem', %s)",
-            (menu_item_id, diferenca, admin.id),
-        )
-    return ItemCountOut(before=row[0], counted=corpo.counted, difference=diferenca)
