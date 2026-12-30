@@ -55,7 +55,8 @@ CREATE TABLE app_user (
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL CHECK (role IN ('admin', 'staff')),
     active        BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    name          TEXT CHECK (btrim(name) <> '')   -- vazio nas contas antigas: mostra-se o e-mail
 );
 
 -- O e-mail é único sem diferenciar maiúsculas (Ana@cafe.pt = ana@cafe.pt).
