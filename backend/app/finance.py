@@ -16,6 +16,13 @@ class DailyRevenueOut(BaseModel):
     revenue: Decimal
 
 
+class PaymentsOut(BaseModel):
+    day: date
+    method: str
+    orders: int
+    total: Decimal
+
+
 class MarginOut(BaseModel):
     menu_item_id: int
     name_pt: str
@@ -24,6 +31,7 @@ class MarginOut(BaseModel):
     recipe_cost: Decimal
     gross_margin: Decimal
     missing_recipe: bool
+    missing_cost: bool  # a receita tem ingredientes sem preço: o custo é maior
 
 
 class SummaryOut(BaseModel):
@@ -59,11 +67,34 @@ def daily_revenue(start: date, end: date, conn: DbConn):
     ]
 
 
+@router.get("/finance/payments", response_model=list[PaymentsOut])
+def payments(start: date, end: date, conn: DbConn):
+    """O que entrou em cada dia, por forma de pagamento. Serve para fechar a caixa."""
+    _validar_periodo(start, end)
+    rows = conn.execute(
+        "SELECT (o.paid_at AT TIME ZONE 'Europe/Lisbon')::date AS day, "
+        "       o.payment_method, COUNT(*), SUM(t.total) "
+        "FROM customer_order o JOIN v_order_total t ON t.order_id = o.id "
+        "WHERE o.status = 'paid' "
+        # O intervalo em horas deixa usar o índice de paid_at.
+        "AND o.paid_at >= %s::timestamp AT TIME ZONE 'Europe/Lisbon' "
+        "AND o.paid_at < (%s::date + 1)::timestamp AT TIME ZONE 'Europe/Lisbon' "
+        "GROUP BY 1, 2 ORDER BY 1, 2",
+        (start, end),
+    ).fetchall()
+    return [
+        PaymentsOut(day=row[0], method=row[1], orders=row[2], total=row[3])
+        for row in rows
+    ]
+
+
 @router.get("/finance/margins", response_model=list[MarginOut])
 def margins(conn: DbConn):
     rows = conn.execute(
         "SELECT mi.id, mi.name_pt, mi.stock_mode, mi.price, "
-        "mm.recipe_cost, mm.gross_margin, s.missing_recipe "
+        "mm.recipe_cost, mm.gross_margin, s.missing_recipe, "
+        "EXISTS (SELECT 1 FROM recipe_item r JOIN ingredient g ON g.id = r.ingredient_id "
+        "        WHERE r.menu_item_id = mi.id AND g.cost_per_unit = 0) "
         "FROM menu_item mi "
         "JOIN menu_item_margin mm ON mm.id = mi.id "
         "JOIN menu_item_recipe_status s ON s.menu_item_id = mi.id "
@@ -79,6 +110,7 @@ def margins(conn: DbConn):
             recipe_cost=row[4],
             gross_margin=row[5],
             missing_recipe=row[6],
+            missing_cost=row[7],
         )
         for row in rows
     ]

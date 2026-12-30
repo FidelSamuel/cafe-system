@@ -71,7 +71,7 @@ class OrderOut(BaseModel):
     items: list[OrderItemOut] = []
 
 
-def _buscar_pedido(conn, order_id: int) -> OrderOut | None:
+def buscar_pedido(conn, order_id: int) -> OrderOut | None:
     row = conn.execute(
         "SELECT id, order_number, table_number, status, payment_method, "
         "notes, stock_deducted, paid_at, created_at "
@@ -249,7 +249,7 @@ def criar_pedido(pedido: OrderIn, conn, criado_por: int | None = None):
         )
 
     _descontar_estoque(conn, pedido_id, numero, itens, criado_por)
-    return _buscar_pedido(conn, pedido_id)
+    return buscar_pedido(conn, pedido_id)
 
 
 @router.post("/orders", status_code=201, response_model=OrderOut)
@@ -260,6 +260,7 @@ def create_order(pedido: OrderIn, conn: DbConn, user: StaffUser):
 @router.get("/orders", response_model=list[OrderOut])
 def list_orders(
     conn: DbConn,
+    user: StaffUser,
     status: OrderStatus | None = None,
     table_number: int | None = None,
     only_open: bool = False,
@@ -272,17 +273,19 @@ def list_orders(
     if table_number is not None:
         sql += " AND table_number = %s"
         params.append(table_number)
-    if only_open:
+    # Com os pedidos pagos, um funcionário somava as vendas do café.
+    if only_open or user.role != "admin":
         sql += " AND status NOT IN ('paid', 'cancelled')"
     sql += " ORDER BY created_at DESC, id DESC"
     rows = conn.execute(sql, params).fetchall()
-    return [_buscar_pedido(conn, r[0]) for r in rows]
+    return [buscar_pedido(conn, r[0]) for r in rows]
 
 
 @router.get("/orders/{order_id}", response_model=OrderOut)
-def get_order(order_id: int, conn: DbConn):
-    pedido = _buscar_pedido(conn, order_id)
-    if pedido is None:
+def get_order(order_id: int, conn: DbConn, user: StaffUser):
+    pedido = buscar_pedido(conn, order_id)
+    fechado = pedido is not None and pedido.status in ("paid", "cancelled")
+    if pedido is None or (fechado and user.role != "admin"):
         raise HTTPException(status_code=404, detail="Pedido não encontrado")
     return pedido
 
@@ -303,7 +306,7 @@ def advance_status(order_id: int, corpo: StatusIn, conn: DbConn):
         raise HTTPException(
             status_code=409, detail="Transição de estado inválida"
         )
-    return _buscar_pedido(conn, order_id)
+    return buscar_pedido(conn, order_id)
 
 
 @router.post("/orders/{order_id}/pay", response_model=OrderOut)
@@ -324,7 +327,7 @@ def pay_order(order_id: int, corpo: PayIn, conn: DbConn):
         if estado[0] == "cancelled":
             raise HTTPException(status_code=409, detail="Este pedido foi cancelado")
         raise HTTPException(status_code=409, detail="Este pedido já foi pago")
-    return _buscar_pedido(conn, order_id)
+    return buscar_pedido(conn, order_id)
 
 
 @router.post("/tables/{number}/pay", response_model=TablePaymentOut)
@@ -483,4 +486,4 @@ def cancel_order(order_id: int, conn: DbConn, user: StaffUser):
         raise HTTPException(
             status_code=409, detail="Pedido não pode ser cancelado"
         )
-    return _buscar_pedido(conn, order_id)
+    return buscar_pedido(conn, order_id)

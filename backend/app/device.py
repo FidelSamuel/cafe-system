@@ -14,7 +14,7 @@ from app.orders import (
     OrderItemOut,
     OrderOut,
     criar_pedido,
-    get_order,
+    buscar_pedido,
 )
 from app.security import hash_token, new_token
 from app.waiter_calls import WaiterCallIn, WaiterCallOut, create_call, list_calls
@@ -139,7 +139,7 @@ def create_device_order(
         ).fetchone()
         if existente is not None:
             response.status_code = 200
-            return _para_cliente(get_order(existente[0], conn))
+            return _para_cliente(buscar_pedido(conn, existente[0]))
     pendentes = conn.execute(
         "SELECT count(*) FROM customer_order "
         "WHERE table_number = %s AND status = 'pending'",
@@ -189,7 +189,7 @@ def list_device_orders(conn: DbConn, mesa: DeviceTable):
         "ORDER BY created_at DESC, id DESC",
         (mesa,),
     ).fetchall()
-    return [_para_cliente(get_order(row[0], conn)) for row in rows]
+    return [_para_cliente(buscar_pedido(conn, row[0])) for row in rows]
 
 
 @router.post("/device/calls", status_code=201, response_model=WaiterCallOut)

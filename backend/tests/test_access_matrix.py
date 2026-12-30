@@ -84,6 +84,8 @@ ACESSO = {
     ("DELETE", "/expenses/{expense_id}"): "admin",
     ("GET", "/finance/daily-revenue"): "admin",
     ("GET", "/finance/margins"): "admin",
+    ("GET", "/finance/payments"): "admin",
+    ("GET", "/finance/report"): "admin",
     ("GET", "/finance/summary"): "admin",
     # categorias do cardápio
     ("POST", "/categories"): "admin",
