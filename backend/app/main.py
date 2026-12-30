@@ -24,6 +24,7 @@ from app.availability import router as availability_router
 from app.photos import router as photos_router
 from app.report import router as report_router
 from app.stock_history import router as stock_history_router
+from app.translation import router as translation_router
 
 
 app = FastAPI(title="Cafe System API")
@@ -54,6 +55,7 @@ app.include_router(availability_router)
 app.include_router(photos_router)
 app.include_router(stock_history_router)
 app.include_router(report_router)
+app.include_router(translation_router)
 
 @app.get("/")
 def raiz():

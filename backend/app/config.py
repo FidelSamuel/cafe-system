@@ -17,6 +17,11 @@ def get_db_settings() -> dict:
     }
 
 
+def get_deepl_key() -> str:
+    """Chave da tradução automática. Vazia: a tradução fica desligada."""
+    return os.getenv("DEEPL_API_KEY", "").strip()
+
+
 def get_cors_origins() -> list[str]:
     """Endereços de páginas que o navegador pode deixar chamar esta API.
 

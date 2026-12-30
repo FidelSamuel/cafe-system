@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 from app.auth import require_admin
 from app.db import DbConn
 from app.photos import EnderecoDaFoto, conferir_foto
+from app.translation import Agendar, ler_textos, marcar_automaticas
 
 router = APIRouter()
 
@@ -56,6 +57,7 @@ class EventPublicOut(BaseModel):
 
 class EventAdminOut(EventPublicOut):
     published: bool
+    auto_translated: list[str] = []
 
 
 def _publico(row) -> EventPublicOut:
@@ -74,7 +76,9 @@ def _publico(row) -> EventPublicOut:
 
 
 def _admin(row) -> EventAdminOut:
-    return EventAdminOut(**_publico(row).model_dump(), published=row[10])
+    return EventAdminOut(
+        **_publico(row).model_dump(), published=row[10], auto_translated=row[11]
+    )
 
 
 @router.get("/public/events", response_model=list[EventPublicOut])
@@ -100,7 +104,7 @@ def list_public_events(
 )
 def list_events(conn: DbConn):
     rows = conn.execute(
-        f"SELECT {_COLUNAS}, published FROM event "
+        f"SELECT {_COLUNAS}, published, auto_translated FROM event "
         "ORDER BY event_date, event_time NULLS LAST, id"
     ).fetchall()
     return [_admin(row) for row in rows]
@@ -112,14 +116,14 @@ def list_events(conn: DbConn):
     response_model=EventAdminOut,
     dependencies=[Depends(require_admin)],
 )
-def create_event(corpo: EventIn, conn: DbConn):
+def create_event(corpo: EventIn, conn: DbConn, _: Agendar):
     conferir_foto(conn, corpo.image_url)
     row = conn.execute(
         "INSERT INTO event (title_pt, title_en, title_es, "
         "description_pt, description_en, description_es, "
         "event_date, event_time, image_url, published) "
         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
-        f"RETURNING {_COLUNAS}, published",
+        f"RETURNING {_COLUNAS}, published, auto_translated",
         (
             corpo.title_pt,
             corpo.title_en,
@@ -141,13 +145,14 @@ def create_event(corpo: EventIn, conn: DbConn):
     response_model=EventAdminOut,
     dependencies=[Depends(require_admin)],
 )
-def update_event(event_id: int, corpo: EventIn, conn: DbConn):
+def update_event(event_id: int, corpo: EventIn, conn: DbConn, _: Agendar):
     conferir_foto(conn, corpo.image_url)
+    antes = ler_textos(conn, "event", event_id)
     row = conn.execute(
         "UPDATE event SET title_pt = %s, title_en = %s, title_es = %s, "
         "description_pt = %s, description_en = %s, description_es = %s, "
         "event_date = %s, event_time = %s, image_url = %s, published = %s "
-        f"WHERE id = %s RETURNING {_COLUNAS}, published",
+        f"WHERE id = %s RETURNING id",
         (
             corpo.title_pt,
             corpo.title_en,
@@ -164,6 +169,11 @@ def update_event(event_id: int, corpo: EventIn, conn: DbConn):
     ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Evento não encontrado")
+    marcar_automaticas(conn, "event", event_id, antes)
+    row = conn.execute(
+        f"SELECT {_COLUNAS}, published, auto_translated FROM event WHERE id = %s",
+        (event_id,),
+    ).fetchone()
     return _admin(row)
 
 

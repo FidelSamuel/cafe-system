@@ -41,6 +41,7 @@ def test_cria_categoria_completa(api):
         "name_es": "Bebidas frías",
         "sort_order": 5,
         "item_count": 0,
+        "auto_translated": [],
     }
 
 
@@ -108,6 +109,7 @@ def test_edita_categoria_e_mantem_os_itens(api, conn):
         "name_es": None,
         "sort_order": 3,
         "item_count": 1,
+        "auto_translated": [],
     }
     assert categoria_do_item(conn, item) == doces
 

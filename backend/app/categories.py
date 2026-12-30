@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.auth import require_admin
 from app.db import DbConn
+from app.translation import Agendar, ler_textos, marcar_automaticas
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -31,12 +32,13 @@ class CategoryOut(BaseModel):
     name_es: str | None
     sort_order: int
     item_count: int
+    auto_translated: list[str] = []
 
 
 _COLUNAS = (
     "c.id, c.name_pt, c.name_en, c.name_es, c.sort_order, "
     "(SELECT count(*) FROM menu_item m "
-    "WHERE m.category_id = c.id AND m.active)"
+    "WHERE m.category_id = c.id AND m.active), c.auto_translated"
 )
 
 
@@ -48,6 +50,7 @@ def _para_categoria(row) -> CategoryOut:
         name_es=row[3],
         sort_order=row[4],
         item_count=row[5],
+        auto_translated=row[6],
     )
 
 
@@ -73,7 +76,7 @@ def _nome_em_uso(conn, name_pt: str, excluir_id: int | None = None) -> bool:
 
 
 @router.post("/categories", status_code=201, response_model=CategoryOut)
-def create_category(body: CategoryIn, conn: DbConn):
+def create_category(body: CategoryIn, conn: DbConn, _: Agendar):
     if _nome_em_uso(conn, body.name_pt):
         raise HTTPException(
             status_code=409, detail="Já existe uma categoria com esse nome"
@@ -117,18 +120,22 @@ def reorder_categories(body: CategoryOrderIn, conn: DbConn):
 
 
 @router.put("/categories/{category_id}", response_model=CategoryOut)
-def update_category(category_id: int, body: CategoryIn, conn: DbConn):
+def update_category(
+    category_id: int, body: CategoryIn, conn: DbConn, _: Agendar
+):
     if _buscar(conn, category_id) is None:
         raise HTTPException(status_code=404, detail="Categoria não encontrada")
     if _nome_em_uso(conn, body.name_pt, excluir_id=category_id):
         raise HTTPException(
             status_code=409, detail="Já existe uma categoria com esse nome"
         )
+    antes = ler_textos(conn, "category", category_id)
     conn.execute(
         "UPDATE category SET name_pt = %s, name_en = %s, name_es = %s, "
         "sort_order = %s WHERE id = %s",
         (body.name_pt, body.name_en, body.name_es, body.sort_order, category_id),
     )
+    marcar_automaticas(conn, "category", category_id, antes)
     return _para_categoria(_buscar(conn, category_id))
 
 

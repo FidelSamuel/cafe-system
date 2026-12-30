@@ -94,7 +94,7 @@ def test_admin_cria_evento_e_ele_aparece_para_o_publico(anon_api, login_as, conn
     r = anon_api.post("/events", json=corpo_valido(event_date=str(hoje(conn) + timedelta(days=3))), headers=admin)
     assert r.status_code == 201
     criado = r.json()
-    assert set(criado) == CAMPOS_PUBLICOS | {"published"}
+    assert set(criado) == CAMPOS_PUBLICOS | {"published", "auto_translated"}
     assert criado["title_pt"] == "Noite de jazz"
     assert criado["published"] is True
     assert criado["event_time"] == "20:30:00"

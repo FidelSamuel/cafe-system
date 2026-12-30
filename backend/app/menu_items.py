@@ -15,6 +15,7 @@ from app.allergens import gravar_alergenos
 from app.auth import AdminUser, require_admin
 from app.db import DbConn
 from app.photos import EnderecoDaFoto, conferir_foto
+from app.translation import Agendar, ler_textos, marcar_automaticas
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -106,6 +107,7 @@ class MenuItemSummary(BaseModel):
     image_url: str | None = None
     allergen_free: bool = False
     missing_allergens: bool = False
+    auto_translated: list[str] = []
 
 
 class MenuItemOut(MenuItemSummary):
@@ -147,6 +149,7 @@ def _montar_resumo(row) -> MenuItemSummary:
         image_url=row[14],
         allergen_free=row[15],
         missing_allergens=row[16],
+        auto_translated=row[17],
     )
 
 
@@ -175,7 +178,7 @@ _COLUNAS = (
     "s.missing_recipe, m.image_url, m.allergen_free, "
     # Nem alérgenos marcados, nem a confirmação de que não tem nenhum.
     "(NOT m.allergen_free AND NOT EXISTS (SELECT 1 FROM menu_item_allergen a "
-    " WHERE a.menu_item_id = m.id))"
+    " WHERE a.menu_item_id = m.id)), m.auto_translated"
 )
 
 
@@ -197,7 +200,7 @@ def _gravar_alergenos(conn, menu_item_id: int, item: MenuItemIn) -> None:
 
 
 @router.post("/menu-items", status_code=201, response_model=MenuItemOut)
-def create_menu_item(item: MenuItemIn, conn: DbConn):
+def create_menu_item(item: MenuItemIn, conn: DbConn, _: Agendar):
     conferir_foto(conn, item.image_url)
     try:
         novo_id = conn.execute(
@@ -261,7 +264,11 @@ def _esvaziar_unidades(conn, menu_item_id: int, user_id: int) -> None:
 
 @router.put("/menu-items/{menu_item_id}", response_model=MenuItemOut)
 def update_menu_item(
-    menu_item_id: int, item: MenuItemEdit, conn: DbConn, user: AdminUser
+    menu_item_id: int,
+    item: MenuItemEdit,
+    conn: DbConn,
+    user: AdminUser,
+    _: Agendar,
 ):
     existe = conn.execute(
         "SELECT 1 FROM menu_item WHERE id = %s AND active FOR UPDATE",
@@ -270,6 +277,7 @@ def update_menu_item(
     if existe is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
     conferir_foto(conn, item.image_url)
+    antes = ler_textos(conn, "menu_item", menu_item_id)
     if item.stock_mode != "batch":
         _esvaziar_unidades(conn, menu_item_id, user.id)
     try:
@@ -295,6 +303,7 @@ def update_menu_item(
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(status_code=422, detail="Categoria inexistente")
     _gravar_alergenos(conn, menu_item_id, item)
+    marcar_automaticas(conn, "menu_item", menu_item_id, antes)
     return _montar_item(conn, _buscar_linha(conn, menu_item_id))
 
 

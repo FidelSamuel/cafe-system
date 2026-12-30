@@ -92,6 +92,8 @@ ACESSO = {
     ("GET", "/finance/report"): "admin",
     ("GET", "/finance/summary"): "admin",
     # categorias do cardápio
+    ("GET", "/translations"): "admin",
+    ("POST", "/translations"): "admin",
     ("POST", "/categories"): "admin",
     ("GET", "/categories"): "admin",
     ("PUT", "/categories/{category_id}"): "admin",
