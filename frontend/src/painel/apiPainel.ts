@@ -20,6 +20,8 @@ export type ItemDoPainel = {
   allergen_free: boolean
   missing_allergens: boolean
   image_url: string | null
+  // Os textos que a máquina traduziu, por exemplo "name_en".
+  auto_translated: string[]
 }
 
 export type ItemCompleto = ItemDoPainel & {
@@ -37,6 +39,7 @@ export type DadosDoItem = Omit<
   | 'stock_quantity'
   | 'missing_recipe'
   | 'missing_allergens'
+  | 'auto_translated'
   | 'recipe_yield'
   | 'recipe'
 >
@@ -48,9 +51,13 @@ export type CategoriaDoPainel = {
   name_es: string | null
   sort_order: number
   item_count: number
+  auto_translated: string[]
 }
 
-export type DadosDaCategoria = Omit<CategoriaDoPainel, 'id' | 'item_count'>
+export type DadosDaCategoria = Omit<
+  CategoriaDoPainel,
+  'id' | 'item_count' | 'auto_translated'
+>
 
 const TEMPO_DA_FOTO = 60_000
 

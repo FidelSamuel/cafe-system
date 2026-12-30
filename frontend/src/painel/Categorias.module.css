@@ -148,6 +148,11 @@
   font-weight: 400;
 }
 
+.nota {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
 .botoes {
   display: flex;
   justify-content: flex-end;

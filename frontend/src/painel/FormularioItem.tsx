@@ -13,6 +13,7 @@ import CamposDeIdioma from './CamposDeIdioma'
 import EscolherFoto from './EscolherFoto'
 import { escreverPreco, lerPreco, TITULO_DA_PREVISAO } from './itens'
 import { irPara } from './useCaminho'
+import { explicarTraducao } from './traducao'
 import { useFoto } from './useFoto'
 import { useSegurarSaida } from './useSegurarSaida'
 import estilos from './FormularioItem.module.css'
@@ -51,6 +52,7 @@ type Props = {
   item: ItemCompleto | null
   categorias: CategoriaDoPainel[]
   alergenios: Alergenio[]
+  traduz: boolean
   aGuardar: boolean
   aoGuardar: (dados: DadosDoItem) => void
   aoRetirar: (item: ItemCompleto) => void
@@ -79,6 +81,7 @@ function FormularioItem({
   item,
   categorias,
   alergenios,
+  traduz,
   aGuardar,
   aoGuardar,
   aoRetirar,
@@ -156,6 +159,17 @@ function FormularioItem({
               })
             }
             aoEscolher={setIdioma}
+            explicar={(lingua) =>
+              explicarTraducao(
+                lingua,
+                ['name', 'description'],
+                inicio,
+                dados,
+                item?.auto_translated ?? [],
+                traduz,
+              )
+            }
+            traduz={traduz}
           />
 
           <div className={estilos.lado}>

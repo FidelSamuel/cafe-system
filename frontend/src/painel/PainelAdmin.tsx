@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Icone from '../balcao/Icone'
 import { useAcoes } from '../balcao/useAcoes'
 import { reporItem, retirarItem, type ItemDoPainel } from './apiPainel'
+import AvisoTraducao from './AvisoTraducao'
 import Categorias from './Categorias'
 import EditarItem from './EditarItem'
 import ListaDoMenu from './ListaDoMenu'
@@ -12,6 +13,8 @@ import ListaDeEventos from '../eventos/ListaDeEventos'
 import Financas from '../financas/Financas'
 import Receita from '../stock/Receita'
 import Stock from '../stock/Stock'
+import { buscarEstadoDaTraducao, traduzirAgora } from './traducao'
+import { useDadosComSessao } from './useDadosComSessao'
 import {
   irPara,
   irParaEventos,
@@ -27,6 +30,9 @@ type Props = {
 }
 
 const TEMPO_DO_AVISO = 10_000
+// O que a tradução costuma demorar, depois de se guardar.
+const TEMPO_DA_TRADUCAO = 4_000
+const COM_TRADUCAO: Caminho['tela'][] = ['lista', 'categorias', 'eventos']
 
 // As telas que não são do Menu.
 const AREAS: Partial<Record<Caminho['tela'], Area>> = {
@@ -50,10 +56,32 @@ type Aviso = { texto: string; retirado?: ItemDoPainel }
 function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [versao, setVersao] = useState(0)
-  const mudou = useCallback(() => setVersao((v) => v + 1), [])
+  const [recente, setRecente] = useState(false)
+  const relogioDaTraducao = useRef<number | undefined>(undefined)
+  // Vai buscar tudo já, e outra vez quando as traduções devem ter chegado.
+  const mudou = useCallback(() => {
+    setVersao((v) => v + 1)
+    setRecente(true)
+    clearTimeout(relogioDaTraducao.current)
+    relogioDaTraducao.current = window.setTimeout(() => {
+      setVersao((v) => v + 1)
+      setRecente(false)
+    }, TEMPO_DA_TRADUCAO)
+  }, [])
+  useEffect(() => () => clearTimeout(relogioDaTraducao.current), [])
   const acoes = useAcoes(mudou, aoPerderSessao)
   const { problema, tratar, esquecerProblema } = acoes
   const caminho = useCaminho(esquecerProblema)
+
+  const buscarTraducao = useCallback(
+    () => buscarEstadoDaTraducao(sessao),
+    [sessao],
+  )
+  const traducao = useDadosComSessao(buscarTraducao, aoPerderSessao, versao)
+  const estadoDaTraducao =
+    traducao.dados.fase === 'pronto'
+      ? traducao.dados.valor
+      : { enabled: false, missing: 0 }
 
   useEffect(() => {
     if (aviso === null) return
@@ -112,17 +140,30 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             </button>
           </div>
         )}
+        {COM_TRADUCAO.includes(caminho.tela) && (
+          <AvisoTraducao
+            estado={estadoDaTraducao}
+            recente={recente}
+            ocupado={acoes.aTratar.includes('traducao')}
+            aoTraduzir={() => tratar('traducao', () => traduzirAgora(sessao))}
+          />
+        )}
         {caminho.tela === 'lista' && (
           <ListaDoMenu {...comum} versao={versao} aoRepor={repor} />
         )}
         {caminho.tela === 'categorias' && (
-          <Categorias {...comum} versao={versao} />
+          <Categorias
+            {...comum}
+            versao={versao}
+            traduz={estadoDaTraducao.enabled}
+          />
         )}
         {caminho.tela === 'item' && (
           <EditarItem
             key={caminho.id ?? 'novo'}
             {...comum}
             id={caminho.id}
+            traduz={estadoDaTraducao.enabled}
             aoGuardar={(item) => {
               setAviso({ texto: `${item.name_pt} ficou guardado.` })
               // Sem receita ficava escondido dos clientes: é o passo seguinte.
@@ -156,6 +197,7 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             {...comum}
             id={caminho.id}
             copiar={caminho.copiar}
+            traduz={estadoDaTraducao.enabled}
             aoAcabar={(texto) => {
               setAviso({ texto })
               irParaEventos()

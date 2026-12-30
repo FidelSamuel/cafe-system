@@ -15,6 +15,9 @@ type Props = {
     valor: string,
   ) => void
   aoEscolher: (idioma: Idioma) => void
+  explicar: (idioma: 'en' | 'es') => string | null
+  // Com a tradução automática ligada, um campo vazio não é um problema.
+  traduz: boolean
 }
 
 const IDIOMAS: { codigo: Idioma; nome: string; pedido: string }[] = [
@@ -24,16 +27,24 @@ const IDIOMAS: { codigo: Idioma; nome: string; pedido: string }[] = [
 ]
 
 // O nome e a descrição nas três línguas, para os itens e para os eventos.
-function CamposDeIdioma({ textos, aoMudar, aoEscolher }: Props) {
+function CamposDeIdioma({
+  textos,
+  aoMudar,
+  aoEscolher,
+  explicar,
+  traduz,
+}: Props) {
   return (
     <div className={estilos.idiomas}>
       {IDIOMAS.map(({ codigo, nome, pedido }) => {
         const texto = textos[codigo]
         // Uma descrição só faz falta noutra língua se existir em português.
-        const falta =
+        const vazio =
           texto.nome.trim() === '' ||
           (textos.pt.descricao.trim() !== '' &&
             texto.descricao.trim() === '')
+        const falta = vazio && (codigo === 'pt' || !traduz)
+        const nota = codigo === 'pt' ? null : explicar(codigo)
         return (
           <fieldset
             key={codigo}
@@ -42,7 +53,9 @@ function CamposDeIdioma({ textos, aoMudar, aoEscolher }: Props) {
           >
             <legend>
               {nome}
-              <Icone nome={falta ? 'alerta' : 'certo'} tamanho={18} />
+              {(falta || !vazio) && (
+                <Icone nome={falta ? 'alerta' : 'certo'} tamanho={18} />
+              )}
             </legend>
             <input
               aria-label={`Nome ${pedido}`}
@@ -64,6 +77,7 @@ function CamposDeIdioma({ textos, aoMudar, aoEscolher }: Props) {
                 aoMudar(codigo, 'descricao', evento.target.value)
               }
             />
+            {nota && <p className={estilos.nota}>{nota}</p>}
           </fieldset>
         )
       })}

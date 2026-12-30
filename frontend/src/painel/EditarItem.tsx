@@ -14,6 +14,7 @@ import { useDadosComSessao } from './useDadosComSessao'
 type Props = {
   sessao: string
   id: number | null
+  traduz: boolean
   acoes: ReturnType<typeof useAcoes>
   aoPerderSessao: () => void
   aoGuardar: (item: ItemCompleto) => void
@@ -25,6 +26,7 @@ type Props = {
 function EditarItem({
   sessao,
   id,
+  traduz,
   acoes,
   aoPerderSessao,
   aoGuardar,
@@ -63,6 +65,7 @@ function EditarItem({
     <FormularioItem
       sessao={sessao}
       {...dados.valor}
+      traduz={traduz}
       aGuardar={acoes.aTratar.length > 0}
       aoGuardar={guardar}
       aoRetirar={aoRetirar}

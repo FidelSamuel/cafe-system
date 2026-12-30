@@ -1,10 +1,13 @@
 import { chamar, type Evento } from '../api'
 import { comSessao, enviar } from '../balcao/apiBalcao'
 
-export type EventoDoPainel = Evento & { published: boolean }
+export type EventoDoPainel = Evento & {
+  published: boolean
+  auto_translated: string[]
+}
 
 // Vai sempre completo: a API substitui o evento inteiro.
-export type DadosDoEvento = Omit<EventoDoPainel, 'id'>
+export type DadosDoEvento = Omit<EventoDoPainel, 'id' | 'auto_translated'>
 
 export function buscarTodosOsEventos(
   sessao: string,

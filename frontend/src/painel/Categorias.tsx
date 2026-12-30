@@ -18,6 +18,7 @@ type Props = {
   sessao: string
   acoes: ReturnType<typeof useAcoes>
   versao: number
+  traduz: boolean
   aoPerderSessao: () => void
 }
 
@@ -40,7 +41,13 @@ function trocar(ids: number[], de: number, para: number): number[] {
   return novos
 }
 
-function Categorias({ sessao, acoes, versao, aoPerderSessao }: Props) {
+function Categorias({
+  sessao,
+  acoes,
+  versao,
+  traduz,
+  aoPerderSessao,
+}: Props) {
   const { aTratar, tratar } = acoes
   const [aberta, setAberta] = useState<Aberta | null>(null)
   const buscar = useCallback(() => buscarCategorias(sessao), [sessao])
@@ -113,6 +120,7 @@ function Categorias({ sessao, acoes, versao, aoPerderSessao }: Props) {
                 Math.max(0, ...categorias.map((c) => c.sort_order)) + 1,
               )}
               ocupado={ocupado}
+              traduz={traduz}
               aoGuardar={(novos) => guardar(null, novos)}
               aoCancelar={() => setAberta(null)}
             />
@@ -172,6 +180,7 @@ function Categorias({ sessao, acoes, versao, aoPerderSessao }: Props) {
                   categoria={categoria}
                   ordem={categoria.sort_order}
                   ocupado={ocupado}
+                  traduz={traduz}
                   aoGuardar={(novos) => guardar(id, novos)}
                   aoCancelar={() => setAberta(null)}
                 />

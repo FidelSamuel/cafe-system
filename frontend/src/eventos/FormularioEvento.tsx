@@ -7,6 +7,7 @@ import CamposDeIdioma from '../painel/CamposDeIdioma'
 import { TITULO_DA_PREVISAO } from '../painel/itens'
 import EscolherFoto from '../painel/EscolherFoto'
 import { irParaEventos } from '../painel/useCaminho'
+import { explicarTraducao } from '../painel/traducao'
 import { useFoto } from '../painel/useFoto'
 import { useSegurarSaida } from '../painel/useSegurarSaida'
 import type { DadosDoEvento } from './apiEventos'
@@ -18,6 +19,8 @@ import estilos from './FormularioEvento.module.css'
 type Props = {
   sessao: string
   inicio: DadosDoEvento
+  automaticas: string[]
+  traduz: boolean
   existe: boolean
   aGuardar: boolean
   aoGuardar: (dados: DadosDoEvento) => void
@@ -30,6 +33,8 @@ type Pergunta = 'sair' | 'apagar' | null
 function FormularioEvento({
   sessao,
   inicio: primeiro,
+  automaticas,
+  traduz,
   existe,
   aGuardar,
   aoGuardar,
@@ -98,6 +103,17 @@ function FormularioEvento({
               })
             }
             aoEscolher={setIdioma}
+            explicar={(lingua) =>
+              explicarTraducao(
+                lingua,
+                ['title', 'description'],
+                inicio,
+                dados,
+                automaticas,
+                traduz,
+              )
+            }
+            traduz={traduz}
           />
 
           <div>

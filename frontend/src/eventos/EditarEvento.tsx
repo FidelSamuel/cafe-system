@@ -16,6 +16,7 @@ type Props = {
   // null: um evento novo. Com "copiar", o evento "id" serve só de modelo.
   id: number | null
   copiar: boolean
+  traduz: boolean
   acoes: ReturnType<typeof useAcoes>
   aoPerderSessao: () => void
   aoAcabar: (aviso: string) => void
@@ -35,13 +36,17 @@ const VAZIO: DadosDoEvento = {
 }
 
 function preparar(evento: EventoDoPainel, copiar: boolean): DadosDoEvento {
+  // A cópia é um evento novo. As traduções automáticas não se copiam: a API
+  // não saberia que eram da máquina, e deixava de as atualizar.
+  const texto = (coluna: 'title_en' | 'title_es' | 'description_en' | 'description_es') =>
+    copiar && evento.auto_translated.includes(coluna) ? null : evento[coluna]
   return {
     title_pt: evento.title_pt,
-    title_en: evento.title_en,
-    title_es: evento.title_es,
+    title_en: texto('title_en'),
+    title_es: texto('title_es'),
     description_pt: evento.description_pt,
-    description_en: evento.description_en,
-    description_es: evento.description_es,
+    description_en: texto('description_en'),
+    description_es: texto('description_es'),
     event_date: copiar ? proximaSemana(evento.event_date) : evento.event_date,
     // "20:00:00" -> "20:00", que é o que o campo da hora escreve.
     event_time: evento.event_time?.slice(0, 5) ?? null,
@@ -54,6 +59,7 @@ function EditarEvento({
   sessao,
   id,
   copiar,
+  traduz,
   acoes,
   aoPerderSessao,
   aoAcabar,
@@ -106,6 +112,8 @@ function EditarEvento({
     <FormularioEvento
       sessao={sessao}
       inicio={evento === null ? VAZIO : preparar(evento, copiar)}
+      automaticas={evento === null || copiar ? [] : evento.auto_translated}
+      traduz={traduz}
       existe={evento !== null && !copiar}
       aGuardar={aTratar.includes('evento')}
       aoGuardar={guardar}
