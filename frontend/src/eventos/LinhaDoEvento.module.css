@@ -1,0 +1,149 @@
+.linha {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  min-height: 88px;
+  padding: 11px 14px 11px 11px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+}
+
+.data {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: #fdefee;
+  color: var(--cor-destaque);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.data strong {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.linha[data-estado='rascunho'] .data,
+.linha[data-estado='passou'] .data {
+  background: #f4f1ec;
+  color: var(--cor-texto-suave);
+}
+
+.nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.nome strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nome span {
+  display: block;
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 440px;
+}
+
+.falta,
+.estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.falta,
+.linha[data-estado='rascunho'] .estado {
+  background: #fff5df;
+  color: #935a08;
+}
+
+.estado {
+  background: #f4f1ec;
+  color: var(--cor-texto-suave);
+}
+
+.linha[data-estado='nos tablets'] .estado {
+  background: #e8f5ec;
+  color: #2c6b3f;
+}
+
+.botoes {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.botoes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.botoes .editar {
+  padding: 0 18px;
+  background: #f4f1ec;
+}
+
+/* Conta a largura da lista. Primeiro descem as etiquetas, depois os botões. */
+@container (max-width: 900px) {
+  .linha {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .etiquetas {
+    order: 1;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: none;
+    padding-left: 80px;
+  }
+}
+
+@container (max-width: 560px) {
+  .nome {
+    flex-basis: calc(100% - 80px);
+  }
+
+  .etiquetas {
+    order: 0;
+    padding-left: 0;
+  }
+
+  .botoes {
+    width: 100%;
+  }
+
+  .botoes a {
+    flex: 1;
+  }
+}

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Alergenio } from '../api'
 import Icone from '../balcao/Icone'
 import CartaoItem from '../componentes/CartaoItem'
@@ -9,17 +9,13 @@ import type {
   ItemCompleto,
   ModoDeStock,
 } from './apiPainel'
-import { escreverPreco, faltaTraduzir, lerPreco } from './itens'
+import CamposDeIdioma from './CamposDeIdioma'
+import EscolherFoto from './EscolherFoto'
+import { escreverPreco, lerPreco } from './itens'
 import { irPara } from './useCaminho'
 import { useFoto } from './useFoto'
 import { useSegurarSaida } from './useSegurarSaida'
 import estilos from './FormularioItem.module.css'
-
-const IDIOMAS: { codigo: Idioma; nome: string; pedido: string }[] = [
-  { codigo: 'pt', nome: 'Português', pedido: 'em português' },
-  { codigo: 'en', nome: 'Inglês', pedido: 'em inglês' },
-  { codigo: 'es', nome: 'Espanhol', pedido: 'em espanhol' },
-]
 
 const MODOS: { modo: ModoDeStock; nome: string; ajuda: string }[] = [
   { modo: 'none', nome: 'Não contar', ajuda: 'Vende-se sempre' },
@@ -93,12 +89,15 @@ function FormularioItem({
   // A pré-visualização mostra a língua em que se está a escrever.
   const [idioma, setIdioma] = useState<Idioma>('pt')
   const [aSair, setASair] = useState(false)
-  const escolherFicheiro = useRef<HTMLInputElement>(null)
 
   const mudar = (parte: Partial<DadosDoItem>) =>
     setDados((antes) => ({ ...antes, ...parte }))
   const foto = useFoto(sessao, (image_url) => mudar({ image_url }), aoPerderSessao)
 
+  const ler = (lingua: Idioma) => ({
+    nome: dados[`name_${lingua}`] ?? '',
+    descricao: dados[`description_${lingua}`] ?? '',
+  })
   const preco = lerPreco(dados.price)
   const porGuardar = JSON.stringify(dados) !== JSON.stringify(inicio)
   const completo = dados.name_pt.trim() !== '' && preco !== null
@@ -144,46 +143,20 @@ function FormularioItem({
 
       <div className={estilos.meio}>
         <div className={estilos.campos}>
-          <div className={estilos.idiomas}>
-            {IDIOMAS.map(({ codigo, nome, pedido }) => {
-              const falta =
-                codigo === 'pt'
-                  ? dados.name_pt.trim() === ''
-                  : faltaTraduzir(dados, codigo)
-              return (
-                <fieldset
-                  key={codigo}
-                  data-falta={falta}
-                  onFocus={() => setIdioma(codigo)}
-                >
-                  <legend>
-                    {nome}
-                    <Icone nome={falta ? 'alerta' : 'certo'} tamanho={18} />
-                  </legend>
-                  <input
-                    aria-label={`Nome ${pedido}`}
-                    placeholder={`Nome ${pedido}`}
-                    maxLength={120}
-                    required={codigo === 'pt'}
-                    value={dados[`name_${codigo}`] ?? ''}
-                    onChange={(evento) =>
-                      mudar({ [`name_${codigo}`]: evento.target.value })
-                    }
-                  />
-                  <textarea
-                    aria-label={`Descrição ${pedido}`}
-                    placeholder={`Descrição ${pedido}`}
-                    maxLength={1000}
-                    rows={4}
-                    value={dados[`description_${codigo}`] ?? ''}
-                    onChange={(evento) =>
-                      mudar({ [`description_${codigo}`]: evento.target.value })
-                    }
-                  />
-                </fieldset>
-              )
-            })}
-          </div>
+          <CamposDeIdioma
+            textos={{
+              pt: ler('pt'),
+              en: ler('en'),
+              es: ler('es'),
+            }}
+            aoMudar={(lingua, campo, valor) =>
+              mudar({
+                [`${campo === 'nome' ? 'name' : 'description'}_${lingua}`]:
+                  valor,
+              })
+            }
+            aoEscolher={setIdioma}
+          />
 
           <div className={estilos.lado}>
             <label className={estilos.preco}>
@@ -310,42 +283,11 @@ function FormularioItem({
               />
             </ul>
           </IdiomaContext>
-          <input
-            ref={escolherFicheiro}
-            type="file"
-            hidden
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(evento) => {
-              const ficheiro = evento.target.files?.[0]
-              // Limpa a escolha, para se poder escolher o mesmo ficheiro outra vez.
-              evento.target.value = ''
-              if (ficheiro) foto.enviar(ficheiro)
-            }}
+          <EscolherFoto
+            foto={foto}
+            temFoto={dados.image_url !== null}
+            aoRemover={() => mudar({ image_url: null })}
           />
-          <div className={estilos.botoesDaFoto}>
-            <button
-              type="button"
-              disabled={foto.aEnviar}
-              onClick={() => escolherFicheiro.current?.click()}
-            >
-              <Icone nome="foto" />
-              {foto.aEnviar
-                ? 'A enviar a foto…'
-                : dados.image_url === null
-                  ? 'Pôr uma foto'
-                  : 'Mudar a foto'}
-            </button>
-            {dados.image_url !== null && !foto.aEnviar && (
-              <button type="button" onClick={() => mudar({ image_url: null })}>
-                Remover a foto
-              </button>
-            )}
-          </div>
-          {foto.problema && (
-            <p className={estilos.erro} role="alert">
-              {foto.problema}
-            </p>
-          )}
         </aside>
       </div>
 

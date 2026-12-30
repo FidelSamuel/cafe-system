@@ -17,6 +17,7 @@
   margin: 24px 0 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 
 .evento {
@@ -68,7 +69,10 @@
   .corpo {
     padding: 20px;
   }
+}
 
+/* Conta a largura da lista: o painel mostra o mesmo cartão numa coluna estreita. */
+@container (max-width: 696px) {
   .evento {
     flex-direction: column;
   }

@@ -1,9 +1,17 @@
 import { useEffect, useRef } from 'react'
-import Icone from '../balcao/Icone'
+import Icone, { type NomeDoIcone } from '../balcao/Icone'
 import Logotipo from '../componentes/Logotipo'
 import estilos from './Navegacao.module.css'
 
-type Props = { area: 'menu' | 'stock'; aoSair: () => void }
+export type Area = 'menu' | 'eventos' | 'stock'
+
+type Props = { area: Area; aoSair: () => void }
+
+const SECCOES: { chave: Area; nome: string; icone: NomeDoIcone }[] = [
+  { chave: 'menu', nome: 'Menu', icone: 'garfo' },
+  { chave: 'eventos', nome: 'Eventos', icone: 'calendario' },
+  { chave: 'stock', nome: 'Stock', icone: 'caixa' },
+]
 
 // A mesma largura que no CSS: a partir daqui o menu cabe sempre ao lado.
 const LARGO = '(min-width: 1024px)'
@@ -11,14 +19,16 @@ const LARGO = '(min-width: 1024px)'
 function Ligacoes({ area, aoSair }: Props) {
   return (
     <>
-      <a href="#/menu" aria-current={area === 'menu' ? 'page' : undefined}>
-        <Icone nome="garfo" />
-        Menu
-      </a>
-      <a href="#/stock" aria-current={area === 'stock' ? 'page' : undefined}>
-        <Icone nome="caixa" />
-        Stock
-      </a>
+      {SECCOES.map(({ chave, nome, icone }) => (
+        <a
+          key={chave}
+          href={`#/${chave}`}
+          aria-current={area === chave ? 'page' : undefined}
+        >
+          <Icone nome={icone} />
+          {nome}
+        </a>
+      ))}
       <a href="/balcao" className={estilos.balcao}>
         <Icone nome="pedido" />
         Balcão

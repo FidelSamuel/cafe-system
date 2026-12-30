@@ -1,7 +1,6 @@
 import type { Evento } from '../api'
-import { formatarDiaDaSemana, formatarQuando } from '../formatar'
 import { useIdioma } from '../idioma'
-import Foto from './Foto'
+import EventoCompleto from './EventoCompleto'
 import Janela from './Janela'
 import estilos from './PaginaEventos.module.css'
 
@@ -12,7 +11,7 @@ type Props = {
 }
 
 function PaginaEventos({ eventos, escolhido, aoFechar }: Props) {
-  const { idioma, textos } = useIdioma()
+  const { textos } = useIdioma()
   // O evento em que se tocou vem primeiro; os outros seguem por data.
   const ordenados = [
     ...eventos.filter((evento) => evento.id === escolhido),
@@ -26,34 +25,9 @@ function PaginaEventos({ eventos, escolhido, aoFechar }: Props) {
           {textos.proximosEventos}
         </h2>
         <ul className={estilos.eventos}>
-          {ordenados.map((evento) => {
-            const nome = evento[`title_${idioma}`] || evento.title_pt
-            const descricao =
-              evento[`description_${idioma}`] || evento.description_pt
-            return (
-              <li key={evento.id} className={estilos.evento}>
-                {evento.image_url !== null && (
-                  <div className={estilos.moldura}>
-                    <Foto endereco={evento.image_url} nome={nome} />
-                  </div>
-                )}
-                <div className={estilos.texto}>
-                  <p className={estilos.quando}>
-                    {formatarDiaDaSemana(evento.event_date, idioma)},{' '}
-                    {formatarQuando(
-                      evento.event_date,
-                      evento.event_time,
-                      idioma,
-                    )}
-                  </p>
-                  <h3 className={estilos.nome}>{nome}</h3>
-                  {descricao && (
-                    <p className={estilos.descricao}>{descricao}</p>
-                  )}
-                </div>
-              </li>
-            )
-          })}
+          {ordenados.map((evento) => (
+            <EventoCompleto key={evento.id} evento={evento} />
+          ))}
         </ul>
       </div>
     </Janela>

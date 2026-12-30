@@ -387,3 +387,9 @@
     flex: 1;
   }
 }
+
+@media (max-width: 560px) {
+  .idiomas {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,68 @@
+.aviso {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 18px;
+  border: 1px solid #ebd3a4;
+  border-radius: 22px;
+  background: #fff5df;
+  color: #935a08;
+}
+
+.texto {
+  flex: 1;
+  min-width: 220px;
+}
+
+.texto strong {
+  color: var(--cor-texto);
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.texto p {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.botoes button {
+  min-height: 52px;
+  padding: 0 20px;
+  border: 1px solid #ebd3a4;
+  border-radius: 16px;
+  background: white;
+  color: var(--cor-texto);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.botoes .acabou {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque);
+  color: white;
+}
+
+.botoes button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .botoes {
+    flex: 1 0 100%;
+  }
+
+  .botoes button {
+    flex: 1;
+    padding: 0 8px;
+  }
+}

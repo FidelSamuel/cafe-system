@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { contarProduto } from '../stock/apiStock'
+import Contagem from '../stock/Contagem'
 import Fornada from '../stock/Fornada'
 import { useToqueSeguro } from '../useToqueSeguro'
 import { useDados } from '../useDados'
-import { atenderChamada, buscarConta, type Chamada } from './apiBalcao'
+import {
+  atenderChamada,
+  buscarConta,
+  mudarDisponibilidade,
+  type Chamada,
+  type Disponibilidade,
+} from './apiBalcao'
 import CartaoChamada from './CartaoChamada'
 import Icone from './Icone'
 import { montarMesas } from './contas'
@@ -10,10 +18,12 @@ import Esgotados from './Esgotados'
 import Mesas from './Mesas'
 import Navegacao, { type Tela } from './Navegacao'
 import Pedidos from './Pedidos'
+import PorConfirmar from './PorConfirmar'
 import { resumirMesas, resumirPedidos } from './resumos'
 import { useAcoes } from './useAcoes'
 import { useAvisos } from './useAvisos'
 import { useBalcao } from './useBalcao'
+import { useItens } from './useItens'
 import { useSom, type Aviso } from './useSom'
 import estilos from './PainelBalcao.module.css'
 
@@ -25,17 +35,22 @@ type Props = {
 
 const TITULOS = { pedidos: 'Pedidos', mesas: 'Mesas', esgotados: 'Esgotados' }
 
+type Gaveta =
+  | { qual: 'fornada'; item: number | null }
+  | { qual: 'contagem'; item: Disponibilidade }
+
 const TEMPO_DO_AVISO = 10_000
 
 function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
   const { situacao, semLigacao, recarregar } = useBalcao(sessao, aoPerderSessao)
-  const { aTratar, problema, tratar, esquecerProblema } = useAcoes(
-    recarregar,
-    aoPerderSessao,
-  )
+  const itens = useItens(sessao, aoPerderSessao)
+  const { aTratar, problema, tratar, esquecerProblema } = useAcoes(() => {
+    recarregar()
+    itens.recarregar()
+  }, aoPerderSessao)
   const [tela, setTela] = useState<Tela>('pedidos')
-  const [aProduzir, setAProduzir] = useState(false)
-  const [fornadas, setFornadas] = useState(0)
+  // A gaveta aberta por cima do balcão. Sem item, a fornada deixa escolher.
+  const [gaveta, setGaveta] = useState<Gaveta | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [mesaAberta, setMesaAberta] = useState<number | null>(null)
   const som = useSom()
@@ -66,6 +81,17 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
   const naFaixa =
     tela === 'mesas' ? chamadas.filter((c) => c.kind === 'assist') : chamadas
 
+  const porConfirmar =
+    itens.dados.fase === 'pronto'
+      ? itens.dados.valor.filter(
+          (item) =>
+            item.available &&
+            !item.missing_recipe &&
+            item.ready !== null &&
+            item.ready <= 0,
+        )
+      : []
+
   // Quando um cartão sai, o seguinte sobe para o lugar dele: o segundo toque
   // de um toque duplo não pode mexer no pedido errado.
   const seguro = useToqueSeguro(
@@ -73,6 +99,7 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
       tela,
       ...chamadas.map((chamada) => chamada.id),
       ...pedidos.map((pedido) => `${pedido.id}${pedido.status}`),
+      ...porConfirmar.map((item) => `item${item.id}`),
     ].join(' '),
   )
 
@@ -82,9 +109,18 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
     setTela(nova)
   }
 
-  function mostrarFornada(aberta: boolean) {
+  function mostrarGaveta(nova: Gaveta | null) {
     esquecerProblema()
-    setAProduzir(aberta)
+    setGaveta(nova)
+  }
+
+  async function contar(item: Disponibilidade, contado: number) {
+    const correuBem = await tratar('contagem', () =>
+      contarProduto(sessao, item.id, contado),
+    )
+    if (!correuBem) return
+    setGaveta(null)
+    setAviso(`${item.name_pt}: contagem guardada`)
   }
 
   const atender = (chamada: Chamada) =>
@@ -114,7 +150,7 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
                   : resumirMesas(mesas)}
           </p>
           {tela === 'esgotados' && (
-            <button type="button" onClick={() => mostrarFornada(true)}>
+            <button type="button" onClick={() => mostrarGaveta({ qual: 'fornada', item: null })}>
               <Icone nome="forno" />
               Fiz uma fornada
             </button>
@@ -150,6 +186,22 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
           </section>
         )}
 
+        <PorConfirmar
+          itens={porConfirmar}
+          ocupado={aTratar.includes('acabou')}
+          aoContar={(item) => mostrarGaveta({ qual: 'contagem', item })}
+          aoProduzir={(item) =>
+            mostrarGaveta({ qual: 'fornada', item: item.id })
+          }
+          aoAcabar={(item) =>
+            seguro(() =>
+              tratar('acabou', () =>
+                mudarDisponibilidade(sessao, item.id, false),
+              ),
+            )
+          }
+        />
+
         {tela === 'pedidos' && <Pedidos {...comum} pedidos={pedidos} />}
         {tela === 'mesas' && (
           <Mesas
@@ -162,11 +214,7 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
           />
         )}
         {tela === 'esgotados' && (
-          <Esgotados
-            {...comum}
-            fornadas={fornadas}
-            aoPerderSessao={aoPerderSessao}
-          />
+          <Esgotados {...comum} dados={itens.dados} />
         )}
       </main>
       <Navegacao
@@ -181,18 +229,29 @@ function PainelBalcao({ sessao, aoPerderSessao, aoSair }: Props) {
         aoEscolher={(nova) => irPara(nova)}
         aoSair={aoSair}
       />
-      {aProduzir && (
+      {gaveta?.qual === 'contagem' && (
+        <Contagem
+          nome={gaveta.item.name_pt}
+          medida="un"
+          atual={gaveta.item.ready ?? 0}
+          soInteiros
+          ocupado={aTratar.includes('contagem')}
+          problema={problema}
+          aoContar={(contado) => contar(gaveta.item, contado)}
+          aoFechar={() => mostrarGaveta(null)}
+        />
+      )}
+      {gaveta?.qual === 'fornada' && (
         <Fornada
           sessao={sessao}
-          inicial={null}
+          inicial={gaveta.item}
           noPainel={false}
           acoes={{ aTratar, problema, tratar }}
           aoPerderSessao={aoPerderSessao}
-          aoFechar={() => mostrarFornada(false)}
+          aoFechar={() => mostrarGaveta(null)}
           aoRegistar={(texto) => {
-            setAProduzir(false)
+            setGaveta(null)
             setAviso(texto)
-            setFornadas((antes) => antes + 1)
           }}
         />
       )}

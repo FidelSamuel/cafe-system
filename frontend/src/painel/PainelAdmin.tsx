@@ -5,10 +5,17 @@ import { reporItem, retirarItem, type ItemDoPainel } from './apiPainel'
 import Categorias from './Categorias'
 import EditarItem from './EditarItem'
 import ListaDoMenu from './ListaDoMenu'
-import Navegacao from './Navegacao'
+import Navegacao, { type Area } from './Navegacao'
+import EditarEvento from '../eventos/EditarEvento'
+import ListaDeEventos from '../eventos/ListaDeEventos'
 import Receita from '../stock/Receita'
 import Stock from '../stock/Stock'
-import { irPara, useCaminho } from './useCaminho'
+import {
+  irPara,
+  irParaEventos,
+  useCaminho,
+  type Caminho,
+} from './useCaminho'
 import estilos from './PainelAdmin.module.css'
 
 type Props = {
@@ -18,6 +25,15 @@ type Props = {
 }
 
 const TEMPO_DO_AVISO = 10_000
+
+// As telas que não são do Menu.
+const AREAS: Partial<Record<Caminho['tela'], Area>> = {
+  eventos: 'eventos',
+  evento: 'eventos',
+  stock: 'stock',
+}
+
+const COM_AVISO: Caminho['tela'][] = ['lista', 'eventos', 'stock']
 
 type Aviso = { texto: string; retirado?: ItemDoPainel }
 
@@ -56,7 +72,7 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
   return (
     <div className={estilos.painel}>
       <Navegacao
-        area={caminho.tela === 'stock' ? 'stock' : 'menu'}
+        area={AREAS[caminho.tela] ?? 'menu'}
         aoSair={aoSair}
       />
       <main className={estilos.conteudo}>
@@ -65,7 +81,7 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             {problema}
           </p>
         )}
-        {aviso !== null && ['lista', 'stock'].includes(caminho.tela) && (
+        {aviso !== null && COM_AVISO.includes(caminho.tela) && (
           <div className={estilos.aviso} role="status">
             <Icone nome="certo" />
             <p>{aviso.texto}</p>
@@ -114,6 +130,25 @@ function PainelAdmin({ sessao, aoPerderSessao, aoSair }: Props) {
             aoGuardar={(nome) => {
               setAviso({ texto: `A receita de ${nome} ficou guardada.` })
               irPara('')
+            }}
+          />
+        )}
+        {caminho.tela === 'eventos' && (
+          <ListaDeEventos
+            sessao={sessao}
+            versao={versao}
+            aoPerderSessao={aoPerderSessao}
+          />
+        )}
+        {caminho.tela === 'evento' && (
+          <EditarEvento
+            key={`${caminho.id} ${caminho.copiar}`}
+            {...comum}
+            id={caminho.id}
+            copiar={caminho.copiar}
+            aoAcabar={(texto) => {
+              setAviso({ texto })
+              irParaEventos()
             }}
           />
         )}

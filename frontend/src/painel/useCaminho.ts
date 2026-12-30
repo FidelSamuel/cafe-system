@@ -6,11 +6,21 @@ export type Caminho =
   | { tela: 'item'; id: number | null }
   | { tela: 'receita'; id: number }
   | { tela: 'stock' }
+  | { tela: 'eventos' }
+  | { tela: 'evento'; id: number | null; copiar: boolean }
 
 function ler(): Caminho {
   if (window.location.hash === '#/stock') return { tela: 'stock' }
   if (window.location.hash === '#/menu/categorias') {
     return { tela: 'categorias' }
+  }
+  if (window.location.hash === '#/eventos') return { tela: 'eventos' }
+  const evento = window.location.hash.match(
+    /^#\/eventos\/(novo|\d+)(\/copiar)?$/,
+  )
+  if (evento !== null) {
+    const id = evento[1] === 'novo' ? null : Number(evento[1])
+    return { tela: 'evento', id, copiar: evento[2] !== undefined }
   }
   const receita = window.location.hash.match(/^#\/menu\/(\d+)\/receita$/)
   if (receita !== null) return { tela: 'receita', id: Number(receita[1]) }
@@ -40,4 +50,8 @@ export function useCaminho(aoNavegar: () => void) {
 
 export function irPara(destino: '' | 'novo' | number | `${number}/receita`): void {
   window.location.hash = destino === '' ? '/menu' : `/menu/${destino}`
+}
+
+export function irParaEventos(): void {
+  window.location.hash = '/eventos'
 }

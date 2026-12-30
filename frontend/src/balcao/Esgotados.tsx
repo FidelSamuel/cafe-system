@@ -1,28 +1,23 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import Foto from '../componentes/Foto'
 import { escreverProntas } from '../stock/medidas'
 import { simplificar } from '../filtrar'
-import { useDados } from '../useDados'
+import type { Dados } from '../useDados'
 import {
-  buscarDisponibilidade,
   mudarDisponibilidade,
   type Disponibilidade,
 } from './apiBalcao'
 import type { Tratar } from './useAcoes'
-import { sessaoTerminou } from './useBalcao'
 import estilos from './Esgotados.module.css'
-
-const ATUALIZAR = 15_000
 
 type Escolha = 'tudo' | 'esgotados' | number | null
 
 type Props = {
   sessao: string
+  dados: Dados<Disponibilidade[]>
   aTratar: string[]
   tratar: Tratar
   seguro: (acao: () => void) => void
-  fornadas: number
-  aoPerderSessao: () => void
 }
 
 function listarFiltros(itens: Disponibilidade[]): [Escolha, string][] {
@@ -46,26 +41,13 @@ function pertence(item: Disponibilidade, escolha: Escolha): boolean {
 
 function Esgotados({
   sessao,
+  dados,
   aTratar,
   tratar,
   seguro,
-  fornadas,
-  aoPerderSessao,
 }: Props) {
   const [escolha, setEscolha] = useState<Escolha>('tudo')
   const [busca, setBusca] = useState('')
-
-  const buscar = useCallback(async () => {
-    try {
-      return await buscarDisponibilidade(sessao)
-    } catch (erro) {
-      if (sessaoTerminou(erro)) aoPerderSessao()
-      throw erro
-    }
-    // Depois de uma fornada, a função é outra e o useDados vai logo buscar tudo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessao, aoPerderSessao, fornadas])
-  const { dados, recarregar } = useDados(buscar, ATUALIZAR)
 
   if (dados.fase !== 'pronto') {
     return (
@@ -125,12 +107,11 @@ function Esgotados({
                 aria-checked={item.available}
                 disabled={aTratar.includes(chave)}
                 onClick={() =>
-                  seguro(async () => {
-                    await tratar(chave, () =>
+                  seguro(() =>
+                    tratar(chave, () =>
                       mudarDisponibilidade(sessao, item.id, !item.available),
-                    )
-                    recarregar()
-                  })
+                    ),
+                  )
                 }
               >
                 <span className={estilos.foto}>
