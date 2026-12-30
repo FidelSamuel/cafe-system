@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "demo": "npm run build && vite preview"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

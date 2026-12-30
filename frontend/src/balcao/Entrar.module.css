@@ -54,3 +54,17 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.mostrar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.mostrar input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--cor-chocolate);
+}

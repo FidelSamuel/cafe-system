@@ -31,6 +31,8 @@ const DESENHOS = {
   euro: 'M17 6.5A7 7 0 1 0 17 17.5M4 10.5h9M4 13.5h8',
   descarregar: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   abrir: 'M9 6l6 6-6 6',
+  definicoes:
+    'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
   voltar: 'M15 6l-6 6 6 6',
   arquivo: 'M4 5h16v4H4zM6 9v11h12V9M10 13h4',
   painel: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',

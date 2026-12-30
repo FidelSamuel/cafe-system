@@ -11,7 +11,8 @@ type Props = {
 }
 
 function explicar(erro: unknown): string {
-  if (!(erro instanceof ErroDaApi)) {
+  // 500 ou mais: o site respondeu, mas a API atrás dele está parada.
+  if (!(erro instanceof ErroDaApi) || erro.estado >= 500) {
     return 'Sem ligação ao café. Verifique o wifi e tente de novo.'
   }
   if (erro.estado === 401) return 'O e-mail ou a palavra-passe não estão certos.'
@@ -26,6 +27,7 @@ function explicar(erro: unknown): string {
 function Entrar({ titulo, terminou, aoEntrar }: Props) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [aVista, setAVista] = useState(false)
   const [aEntrar, setAEntrar] = useState(false)
   const [problema, setProblema] = useState<string | null>(null)
 
@@ -61,12 +63,22 @@ function Entrar({ titulo, terminou, aoEntrar }: Props) {
         <label className={estilos.grupo}>
           Palavra-passe
           <input
-            type="password"
+            type={aVista ? 'text' : 'password'}
+            autoCapitalize="none"
+            spellCheck={false}
             autoComplete="current-password"
             required
             value={senha}
             onChange={(evento) => setSenha(evento.target.value)}
           />
+        </label>
+        <label className={estilos.mostrar}>
+          <input
+            type="checkbox"
+            checked={aVista}
+            onChange={(evento) => setAVista(evento.target.checked)}
+          />
+          Mostrar a palavra-passe
         </label>
         {problema && (
           <p className={estilos.problema} role="alert">

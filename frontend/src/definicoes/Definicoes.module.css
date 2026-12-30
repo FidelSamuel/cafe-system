@@ -1,0 +1,409 @@
+.lista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.lista > * {
+  flex: none;
+}
+
+.lista ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista h2 {
+  margin-top: 10px;
+  color: var(--cor-texto-suave);
+  font-family: var(--fonte-texto);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nota {
+  color: var(--cor-texto-suave);
+  line-height: 1.45;
+}
+
+.pessoa {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 82px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+}
+
+.inicial {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--cor-chocolate);
+  color: white;
+  font-family: var(--fonte-titulo);
+  font-size: 26px;
+}
+
+.pessoa[data-ligada='false'] .inicial {
+  background: #f4f1ec;
+  color: var(--cor-texto-suave);
+}
+
+.quem {
+  flex: 1;
+  min-width: 0;
+}
+
+.quem strong,
+.quem span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.quem strong {
+  font-size: 18px;
+}
+
+.quem span {
+  margin-top: 2px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+}
+
+.funcao {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 17px;
+  background: #f4f1ec;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.funcao[data-funcao='admin'] {
+  background: #fff5df;
+  color: #935a08;
+}
+
+.acoes {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.acoes p {
+  padding: 0 12px;
+  color: var(--cor-texto-suave);
+}
+
+.acoes button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.acoes .desligar {
+  background: transparent;
+  color: var(--cor-destaque);
+}
+
+.lista button:disabled,
+.opcoes button:disabled,
+.conta button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lista .mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+}
+
+.mesas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 8px;
+  padding: 16px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+}
+
+.mesas li[data-tablet='false'] {
+  border-color: #ebd3a4;
+  background: #fffbf2;
+}
+
+.mesas strong {
+  font-family: var(--fonte-titulo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.mesas span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #2c6b3f;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mesas [data-tablet='false'] span {
+  color: #935a08;
+}
+
+.mesas button,
+.retiradas button,
+.secundario {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #f4f1ec;
+  color: var(--cor-texto);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mesas .ligar {
+  background: var(--cor-chocolate);
+  color: white;
+  font-weight: 700;
+}
+
+.mesas .retirar {
+  flex: none;
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+
+.retiradas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.retiradas button {
+  flex: none;
+}
+
+.secundario {
+  flex: none;
+}
+
+.palavraPasse {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.palavraPasse input {
+  font-weight: 700;
+}
+
+.funcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.funcoes legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.funcoes label,
+.opcoes button {
+  position: relative;
+  display: block;
+  padding: 14px 16px;
+  border: 2px solid var(--linha);
+  border-radius: 18px;
+  background: white;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.funcoes strong,
+.opcoes strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--cor-texto);
+  font-size: 17px;
+}
+
+/* A bolinha fica invisível, mas continua a funcionar com o teclado. */
+.funcoes input {
+  position: absolute;
+  opacity: 0;
+}
+
+.funcoes label:has(:checked) {
+  border-color: var(--cor-chocolate);
+  background: #fbf7f1;
+}
+
+.funcoes label:has(:focus-visible) {
+  outline: 3px solid var(--cor-dourado);
+  outline-offset: 2px;
+}
+
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.passos li::marker {
+  font-weight: 700;
+}
+
+.qr {
+  flex: none;
+  align-self: center;
+  width: min(280px, 100%);
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: white;
+  fill: black;
+}
+
+.conta {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 16px;
+  min-height: 0;
+  margin: 0 -5px;
+  padding: 5px 5px 24px;
+  overflow-y: auto;
+}
+
+.conta form {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 480px;
+  padding: 20px;
+  border: 1px solid var(--linha);
+  border-radius: 22px;
+}
+
+.conta h2 {
+  font-family: var(--fonte-texto);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.conta button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: #2c6b3f;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.erro {
+  color: var(--cor-destaque);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@container (max-width: 780px) {
+  .pessoa {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .acoes {
+    flex: 1 0 100%;
+  }
+
+  .acoes button {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  .acoes p {
+    padding: 0;
+  }
+}
+
+.dadosParaEntrar {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #ece7e0;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+
+.dadosParaEntrar dt {
+  color: #6b5d50;
+  font-size: 15px;
+}
+
+.dadosParaEntrar dd {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.dadosParaEntrar dd:last-child {
+  margin-bottom: 0;
+}
