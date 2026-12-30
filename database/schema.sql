@@ -95,7 +95,8 @@ CREATE TABLE category (
     name_pt    TEXT NOT NULL,
     name_en    TEXT,
     name_es    TEXT,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    auto_translated TEXT[] NOT NULL DEFAULT '{}'   -- textos traduzidos pela máquina: {name_en,...}
 );
 
 -- Os 14 alérgenos de declaração obrigatória na UE (Reg. 1169/2011).
@@ -143,6 +144,7 @@ CREATE TABLE menu_item (
     allergen_free  BOOLEAN NOT NULL DEFAULT FALSE,  -- alguém CONFIRMOU que não tem nenhum dos 14
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    auto_translated TEXT[] NOT NULL DEFAULT '{}',
     CONSTRAINT stock_quantity_only_for_batch
         CHECK (stock_mode = 'batch' OR stock_quantity = 0)
 );
@@ -429,7 +431,8 @@ CREATE TABLE event (
     event_date     DATE NOT NULL,
     event_time     TIME,
     image_url      TEXT,
-    published      BOOLEAN NOT NULL DEFAULT TRUE
+    published      BOOLEAN NOT NULL DEFAULT TRUE,
+    auto_translated TEXT[] NOT NULL DEFAULT '{}'
 );
 
 -- ---------------------------------------------------------------
